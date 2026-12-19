@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
 
 export function StickyRobotMascot() {
   const svgRef = useRef<SVGSVGElement>(null);
+  const leftPupilRef = useRef<SVGGElement>(null);
+  const rightPupilRef = useRef<SVGGElement>(null);
+  const antennaRef = useRef<SVGGElement>(null);
   const [wink, setWink] = useState(false);
   const [hop, setHop] = useState(false);
 
@@ -13,52 +15,45 @@ export function StickyRobotMascot() {
     if (!svg) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const leftPupil = svg.querySelector<SVGGElement>("#nav-robot-pupil-left");
-    const rightPupil = svg.querySelector<SVGGElement>("#nav-robot-pupil-right");
-    const antenna = svg.querySelector<SVGGElement>("#nav-robot-antenna");
-    if (!leftPupil || !rightPupil) return;
-
-    const lpX = gsap.quickTo(leftPupil, "x", { duration: 0.18, ease: "power3.out" });
-    const lpY = gsap.quickTo(leftPupil, "y", { duration: 0.18, ease: "power3.out" });
-    const rpX = gsap.quickTo(rightPupil, "x", { duration: 0.18, ease: "power3.out" });
-    const rpY = gsap.quickTo(rightPupil, "y", { duration: 0.18, ease: "power3.out" });
-    const antRot = antenna
-      ? gsap.quickTo(antenna, "rotation", { duration: 0.35, ease: "power2.out" })
-      : null;
+    let cachedRect = svg.getBoundingClientRect();
+    const updateRect = () => {
+      cachedRect = svg.getBoundingClientRect();
+    };
+    window.addEventListener("resize", updateRect, { passive: true });
 
     let rafId = 0;
     const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
       cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(() => {
-        const rect = svg.getBoundingClientRect();
-        const cx = rect.left + rect.width / 2;
-        const cy = rect.top + rect.height / 2;
+        const cx = cachedRect.left + cachedRect.width / 2;
+        const cy = cachedRect.top + cachedRect.height / 2;
         const angle = Math.atan2(e.clientY - cy, e.clientX - cx);
-        const dist = Math.min(2.6, Math.hypot(e.clientX - cx, e.clientY - cy) / 90);
-        const dx = Math.cos(angle) * dist;
-        const dy = Math.sin(angle) * dist;
-        lpX(dx);
-        lpY(dy);
-        rpX(dx);
-        rpY(dy);
+        const dist = Math.min(2.8, Math.hypot(e.clientX - cx, e.clientY - cy) / 95);
+        const tx = (Math.cos(angle) * dist).toFixed(2);
+        const ty = (Math.sin(angle) * dist).toFixed(2);
+        const transform = `translate3d(${tx}px, ${ty}px, 0)`;
 
-        if (antRot) {
-          const normX = e.clientX / Math.max(1, window.innerWidth) - 0.5;
-          antRot(normX * 18);
+        if (leftPupilRef.current) leftPupilRef.current.style.transform = transform;
+        if (rightPupilRef.current) rightPupilRef.current.style.transform = transform;
+
+        if (antennaRef.current) {
+          const sway = ((e.clientX / Math.max(1, window.innerWidth)) - 0.5) * 20;
+          antennaRef.current.style.transform = `rotate(${sway.toFixed(1)}deg)`;
         }
       });
     };
 
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
-    // Subtle periodic wink every ~5.5 seconds
     const winkTimer = window.setInterval(() => {
       setWink(true);
       window.setTimeout(() => setWink(false), 260);
-    }, 5500);
+    }, 5200);
 
     return () => {
       cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", updateRect);
       window.removeEventListener("pointermove", onPointerMove);
       window.clearInterval(winkTimer);
     };
@@ -76,104 +71,133 @@ export function StickyRobotMascot() {
       id="sticky-robot-mascot"
       onClick={triggerWink}
       onMouseEnter={triggerWink}
-      title="DUO Bot — tracks your cursor!"
-      className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-md transition-transform duration-200"
+      title="DUO Bot — tracks your cursor! Click to wink"
+      className="robot-mascot-shell inline-flex h-11 w-11 shrink-0 items-center justify-center sm:h-12 sm:w-12"
       style={{
-        transform: hop ? "translateY(-2px) rotate(-4deg)" : "translateY(0) rotate(0deg)",
+        transform: hop ? "translateY(-3px) rotate(-6deg) scale(1.06)" : "translateY(0) rotate(0deg) scale(1)",
+        transition: "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)",
       }}
       aria-hidden="true"
     >
       <svg
         ref={svgRef}
-        viewBox="0 0 48 48"
-        className="h-10 w-10 overflow-visible"
+        viewBox="0 0 52 52"
+        className="h-11 w-11 overflow-visible sm:h-12 sm:w-12"
       >
-        {/* Antenna */}
-        <g id="nav-robot-antenna" style={{ transformOrigin: "24px 12px" }}>
+        {/* Antenna with glowing emerald beacon */}
+        <g
+          ref={antennaRef}
+          id="nav-robot-antenna"
+          style={{
+            transformOrigin: "26px 12px",
+            transition: "transform 180ms ease-out",
+          }}
+        >
           <line
-            x1="24"
+            x1="26"
             y1="12"
-            x2="24"
-            y2="5"
+            x2="26"
+            y2="4.5"
             stroke="var(--border)"
-            strokeWidth="2.5"
+            strokeWidth="2.8"
             strokeLinecap="round"
           />
-          <circle cx="24" cy="4.2" r="2.8" fill="var(--primary)" stroke="var(--border)" strokeWidth="1.5" />
+          <circle
+            cx="26"
+            cy="3.5"
+            r="3.6"
+            fill="#10B981"
+            stroke="var(--border)"
+            strokeWidth="1.8"
+          />
         </g>
 
-        {/* Ear knobs */}
+        {/* Contrasting ear pods */}
         <rect
-          x="3"
-          y="21"
-          width="4"
-          height="10"
-          rx="2"
-          fill="var(--accent)"
+          x="2.5"
+          y="22"
+          width="5.5"
+          height="12"
+          rx="2.5"
+          fill="#2563EB"
           stroke="var(--border)"
-          strokeWidth="1.8"
+          strokeWidth="2"
         />
         <rect
-          x="41"
-          y="21"
-          width="4"
-          height="10"
-          rx="2"
-          fill="var(--primary)"
+          x="44"
+          y="22"
+          width="5.5"
+          height="12"
+          rx="2.5"
+          fill="#06B6D4"
           stroke="var(--border)"
-          strokeWidth="1.8"
+          strokeWidth="2"
         />
 
-        {/* Sleek rounded robot head */}
+        {/* Hard offset shadow for standout pop */}
+        <rect x="9.5" y="14.5" width="36" height="30" rx="10" fill="var(--shadow-color)" opacity="0.25" />
+
+        {/* High-contrast robot chassis */}
         <rect
-          x="7"
+          x="7.5"
           y="12"
-          width="34"
-          height="28"
-          rx="9"
-          fill="var(--surface)"
+          width="37"
+          height="30"
+          rx="10"
+          fill="var(--robot-body)"
           stroke="var(--border)"
-          strokeWidth="2.4"
+          strokeWidth="2.6"
         />
 
-        {/* Dark glass visor */}
+        {/* Top gloss highlight */}
+        <rect x="13" y="14.5" width="14" height="2.4" rx="1.2" fill="#FFFFFF" opacity="0.55" />
+
+        {/* Deep obsidian visor screen */}
         <rect
-          x="11"
-          y="17"
-          width="26"
-          height="15"
-          rx="5.5"
-          fill="#0F1117"
+          x="11.5"
+          y="18.5"
+          width="29"
+          height="15.5"
+          rx="6"
+          fill="#0B0E14"
           stroke="var(--border)"
-          strokeWidth="1.6"
+          strokeWidth="1.8"
         />
 
-        {/* Left eye */}
-        <g id="nav-robot-pupil-left" style={{ transformOrigin: "18.5px 24.5px" }}>
-          <circle cx="18.5" cy="24.5" r="3.6" fill="var(--accent)" />
-          <circle cx="19.6" cy="23.4" r="1.2" fill="#FFFFFF" />
+        {/* Left luminous eye */}
+        <g
+          ref={leftPupilRef}
+          id="nav-robot-pupil-left"
+          style={{ transition: "transform 70ms ease-out" }}
+        >
+          <circle cx="20" cy="26.2" r="4" fill="#38BDF8" />
+          <circle cx="21.2" cy="24.9" r="1.4" fill="#FFFFFF" />
         </g>
 
-        {/* Right eye (winks!) */}
-        <g id="nav-robot-pupil-right" style={{ transformOrigin: "29.5px 24.5px" }}>
+        {/* Right luminous eye (winks!) */}
+        <g
+          ref={rightPupilRef}
+          id="nav-robot-pupil-right"
+          style={{ transition: "transform 70ms ease-out" }}
+        >
           {wink ? (
             <path
-              d="M26 24.8 Q29.5 21.8 33 24.8"
+              d="M28 26.5 Q32 23 36 26.5"
               fill="none"
-              stroke="var(--primary)"
-              strokeWidth="2.4"
+              stroke="#FDE047"
+              strokeWidth="2.6"
               strokeLinecap="round"
             />
           ) : (
             <>
-              <circle cx="29.5" cy="24.5" r="3.6" fill="var(--primary)" />
-              <circle cx="30.6" cy="23.4" r="1.2" fill="#FFFFFF" />
+              <circle cx="32" cy="26.2" r="4" fill="#38BDF8" />
+              <circle cx="33.2" cy="24.9" r="1.4" fill="#FFFFFF" />
             </>
           )}
         </g>
 
-        {/* Status mouth bar */}
-        <rect x="20" y="34.5" width="8" height="2.2" rx="1.1" fill="var(--ink-muted)" opacity="0.7" />
+        {/* Cheerful LED smile bar */}
+        <rect x="20.5" y="36.2" width="11" height="2.6" rx="1.3" fill="#0B0E14" opacity="0.78" />
       </svg>
     </span>
   );

@@ -3,7 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { asc, desc, eq } from "drizzle-orm";
 import { DEFAULT_PORTFOLIO_DATA } from "@/data/default-portfolio";
-import { getDb, isPostgresConfigured } from "@/db";
+import { getDb, getSqlClient, isPostgresConfigured } from "@/db";
 import * as schema from "@/db/schema";
 import type {
   Collaborator,
@@ -21,6 +21,7 @@ import type {
 
 const globalForStore = globalThis as unknown as {
   __duoPortfolioMemory?: PortfolioData;
+  __duoTablesEnsured?: Promise<void> | null;
 };
 
 const DEFAULT_TOGGLES: SectionToggles = {
@@ -235,7 +236,129 @@ function mapMessage(row: typeof schema.messages.$inferSelect): Message {
   };
 }
 
+async function ensurePostgresTables() {
+  if (globalForStore.__duoTablesEnsured) {
+    return globalForStore.__duoTablesEnsured;
+  }
+  const promise = (async () => {
+    const sql = getSqlClient();
+    await sql`
+      CREATE TABLE IF NOT EXISTS studio_settings (
+        id text PRIMARY KEY,
+        studio_name text NOT NULL,
+        tagline text NOT NULL,
+        hero_subtitle text NOT NULL,
+        studio_note text NOT NULL DEFAULT '',
+        availability_status text NOT NULL DEFAULT 'open',
+        availability_label text NOT NULL DEFAULT 'OPEN FOR PROJECTS',
+        contact_email text NOT NULL DEFAULT '',
+        contact_phone text NOT NULL DEFAULT '',
+        notification_webhook_url text NOT NULL DEFAULT '',
+        booking_url text NOT NULL DEFAULT '',
+        location text NOT NULL DEFAULT '',
+        contact_form_enabled boolean NOT NULL DEFAULT true,
+        section_toggles jsonb NOT NULL DEFAULT '{"party":true,"projects":true,"experience":true,"collaborators":true,"contact":true}'::jsonb,
+        socials jsonb NOT NULL DEFAULT '{}'::jsonb,
+        updated_at timestamp NOT NULL DEFAULT now()
+      )
+    `;
+    await sql`ALTER TABLE studio_settings ADD COLUMN IF NOT EXISTS contact_phone text NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE studio_settings ADD COLUMN IF NOT EXISTS notification_webhook_url text NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE studio_settings ADD COLUMN IF NOT EXISTS section_toggles jsonb NOT NULL DEFAULT '{"party":true,"projects":true,"experience":true,"collaborators":true,"contact":true}'::jsonb`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS members (
+        id text PRIMARY KEY,
+        slot_label text NOT NULL DEFAULT 'P1',
+        name text NOT NULL,
+        role text NOT NULL,
+        specialty text NOT NULL DEFAULT '',
+        bio text NOT NULL DEFAULT '',
+        avatar_url text NOT NULL DEFAULT '',
+        skills jsonb NOT NULL DEFAULT '[]'::jsonb,
+        github_url text NOT NULL DEFAULT '',
+        linkedin_url text NOT NULL DEFAULT '',
+        website_url text NOT NULL DEFAULT '',
+        published boolean NOT NULL DEFAULT true,
+        sort_order integer NOT NULL DEFAULT 0
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS projects (
+        id text PRIMARY KEY,
+        title text NOT NULL,
+        slug text NOT NULL,
+        summary text NOT NULL,
+        description text NOT NULL DEFAULT '',
+        category text NOT NULL DEFAULT 'Web App',
+        contributor text NOT NULL DEFAULT 'CO-OP',
+        tech_stack text[] NOT NULL DEFAULT ARRAY[]::text[],
+        thumbnail_url text NOT NULL DEFAULT '',
+        live_url text NOT NULL DEFAULT '',
+        repo_url text NOT NULL DEFAULT '',
+        readme_url text NOT NULL DEFAULT '',
+        architecture_notes text NOT NULL DEFAULT '',
+        mermaid_diagram text NOT NULL DEFAULT '',
+        featured boolean NOT NULL DEFAULT false,
+        published boolean NOT NULL DEFAULT true,
+        sort_order integer NOT NULL DEFAULT 0,
+        updated_at timestamp NOT NULL DEFAULT now()
+      )
+    `;
+    await sql`ALTER TABLE projects ADD COLUMN IF NOT EXISTS readme_url text NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE projects ADD COLUMN IF NOT EXISTS architecture_notes text NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE projects ADD COLUMN IF NOT EXISTS mermaid_diagram text NOT NULL DEFAULT ''`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS experiences (
+        id text PRIMARY KEY,
+        role text NOT NULL,
+        organization text NOT NULL,
+        period text NOT NULL,
+        description text NOT NULL DEFAULT '',
+        contributor text NOT NULL DEFAULT 'CO-OP',
+        published boolean NOT NULL DEFAULT true,
+        sort_order integer NOT NULL DEFAULT 0
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS collaborators (
+        id text PRIMARY KEY,
+        name text NOT NULL,
+        role text NOT NULL,
+        company text NOT NULL DEFAULT '',
+        avatar_url text NOT NULL DEFAULT '',
+        quote text NOT NULL DEFAULT '',
+        website_url text NOT NULL DEFAULT '',
+        published boolean NOT NULL DEFAULT true,
+        sort_order integer NOT NULL DEFAULT 0
+      )
+    `;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS messages (
+        id text PRIMARY KEY,
+        sender_name text NOT NULL,
+        sender_email text NOT NULL,
+        budget_range text NOT NULL DEFAULT '',
+        brief text NOT NULL,
+        is_read boolean NOT NULL DEFAULT false,
+        created_at timestamp NOT NULL DEFAULT now()
+      )
+    `;
+  })().catch((err) => {
+    globalForStore.__duoTablesEnsured = null;
+    throw err;
+  });
+
+  globalForStore.__duoTablesEnsured = promise;
+  return promise;
+}
+
 async function seedPostgresIfEmpty() {
+  await ensurePostgresTables();
   const db = getDb();
   const existing = await db.select().from(schema.studioSettings).limit(1);
   if (existing.length > 0) return;

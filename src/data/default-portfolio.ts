@@ -4,9 +4,9 @@ export const DEFAULT_PORTFOLIO_DATA: PortfolioData = {
   settings: {
     id: "default",
     studioName: "DUO // LABS",
-    tagline: "Two Builders. Fast Web Products.",
+    tagline: "Two Builders. AI, Web & Systems.",
     heroSubtitle:
-      "We are a two-person freelance engineering studio crafting high-speed web apps, SaaS MVPs, and interactive frontend systems with tactile hardware craft.",
+      "We design and ship production AI workflows, high-speed web apps, and scalable cloud systems — built end-to-end by a focused two-person studio.",
     studioNote:
       "Currently getting our collective setup ready — add or edit our team, projects, and experience anytime from the GM Console.",
     availabilityStatus: "open",

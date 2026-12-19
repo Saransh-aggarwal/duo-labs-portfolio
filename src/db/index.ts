@@ -1,21 +1,47 @@
-import { neon } from "@neondatabase/serverless";
+import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "./schema";
 
+export function getDatabaseUrl(): string | null {
+  const candidates = [
+    process.env.DATABASE_URL,
+    process.env.POSTGRES_URL,
+    process.env.POSTGRES_PRISMA_URL,
+    process.env.NEON_DATABASE_URL,
+    process.env.STORAGE_URL,
+  ];
+  for (const url of candidates) {
+    if (url && (url.startsWith("postgres://") || url.startsWith("postgresql://"))) {
+      return url;
+    }
+  }
+  return null;
+}
+
 export function isPostgresConfigured(): boolean {
-  const url = process.env.DATABASE_URL;
-  return Boolean(url && (url.startsWith("postgres://") || url.startsWith("postgresql://")));
+  return getDatabaseUrl() !== null;
 }
 
 let cachedDb: ReturnType<typeof drizzle<typeof schema>> | null = null;
+let cachedSql: NeonQueryFunction<false, false> | null = null;
+
+export function getSqlClient(): NeonQueryFunction<false, false> {
+  const url = getDatabaseUrl();
+  if (!url) {
+    throw new Error("No Postgres connection string found in environment.");
+  }
+  if (!cachedSql) {
+    cachedSql = neon(url);
+  }
+  return cachedSql;
+}
 
 export function getDb() {
   if (!isPostgresConfigured()) {
-    throw new Error("DATABASE_URL is not configured.");
+    throw new Error("No Postgres connection string found in environment.");
   }
   if (!cachedDb) {
-    const sql = neon(process.env.DATABASE_URL!);
-    cachedDb = drizzle(sql, { schema });
+    cachedDb = drizzle(getSqlClient(), { schema });
   }
   return cachedDb;
 }

@@ -20,7 +20,7 @@ export default async function HomePage() {
       <main className="flex-1">
         <HeroSection
           settings={settings}
-          memberCount={members.length}
+          members={members}
           projects={projects}
           visibility={visibility}
         />
