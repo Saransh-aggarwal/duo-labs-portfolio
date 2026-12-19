@@ -22,40 +22,51 @@ interface AdminSidebarProps {
   userLabel: string;
 }
 
+function formatBadge(published: number, enabled: boolean): string {
+  if (!enabled) return "OFF";
+  return `${published}`;
+}
+
 export function AdminSidebar({ studioName, visibility, userLabel }: AdminSidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
 
   const items = [
-    { href: "/admin", label: "Dashboard", icon: LayoutDashboard, badge: null },
-    { href: "/admin/studio", label: "Studio Settings", icon: Settings, badge: null },
+    { href: "/admin", label: "Dashboard", icon: LayoutDashboard, badge: null, dimmed: false },
+    { href: "/admin/studio", label: "Studio Settings", icon: Settings, badge: null, dimmed: false },
     {
       href: "/admin/team",
       label: "Team",
       icon: Users,
-      badge: `${visibility.counts.party.published}`,
-      hidden: !visibility.sections.party,
+      badge: formatBadge(visibility.counts.party.published, visibility.toggles.party),
+      dimmed: !visibility.sections.party,
     },
     {
       href: "/admin/projects",
       label: "Projects",
       icon: FolderKanban,
-      badge: `${visibility.counts.projects.published}`,
-      hidden: !visibility.sections.projects,
+      badge: formatBadge(visibility.counts.projects.published, visibility.toggles.projects),
+      dimmed: !visibility.sections.projects,
     },
     {
       href: "/admin/experience",
       label: "Experience",
       icon: Briefcase,
-      badge: `${visibility.counts.experience.published}`,
-      hidden: !visibility.sections.experience,
+      badge: formatBadge(
+        visibility.counts.experience.published,
+        visibility.toggles.experience
+      ),
+      dimmed: !visibility.sections.experience,
     },
     {
       href: "/admin/collaborators",
       label: "Allies",
       icon: UserPlus,
-      badge: `${visibility.counts.collaborators.published}`,
-      hidden: !visibility.sections.collaborators,
+      badge: formatBadge(
+        visibility.counts.collaborators.published,
+        visibility.toggles.collaborators
+      ),
+      dimmed: !visibility.sections.collaborators,
     },
     {
       href: "/admin/messages",
@@ -65,6 +76,7 @@ export function AdminSidebar({ studioName, visibility, userLabel }: AdminSidebar
         visibility.counts.contact.unreadMessages > 0
           ? `${visibility.counts.contact.unreadMessages} new`
           : null,
+      dimmed: false,
     },
   ];
 
@@ -111,12 +123,12 @@ export function AdminSidebar({ studioName, visibility, userLabel }: AdminSidebar
                   className={`tabular px-1.5 py-0.5 text-[10px] ${
                     active
                       ? "bg-black/20 text-[var(--primary-ink)]"
-                      : item.hidden
+                      : item.dimmed
                       ? "border border-[var(--status-limited)] text-[var(--status-limited)]"
                       : "bg-[var(--surface-recessed)] text-[var(--ink-muted)]"
                   }`}
                 >
-                  {item.hidden ? "0·OFF" : item.badge}
+                  {item.badge}
                 </span>
               )}
             </Link>

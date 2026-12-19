@@ -98,17 +98,77 @@ body {
   );
 }
 
-@keyframes duo-pulse-flow {
+@keyframes duo-ai-pulse {
   0% {
     transform: translate3d(-100%, 0, 0);
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 1;
   }
   100% {
-    transform: translate3d(320%, 0, 0);
+    transform: translate3d(380%, 0, 0);
+    opacity: 0.25;
   }
 }
 
-.duo-signal-dot {
-  animation: duo-pulse-flow 2.4s linear infinite;
+@keyframes duo-web-fill {
+  0% {
+    opacity: 0.22;
+    transform: scaleY(0.85);
+  }
+  35%,
+  65% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0.22;
+    transform: scaleY(0.85);
+  }
+}
+
+@keyframes duo-api-req {
+  0% {
+    transform: translate3d(-120%, 0, 0);
+  }
+  100% {
+    transform: translate3d(420%, 0, 0);
+  }
+}
+
+@keyframes duo-api-res {
+  0% {
+    transform: translate3d(420%, 0, 0);
+  }
+  100% {
+    transform: translate3d(-120%, 0, 0);
+  }
+}
+
+.duo-ai-beam {
+  animation: duo-ai-pulse 5.2s ease-in-out infinite;
+}
+
+.duo-web-seg {
+  animation: duo-web-fill 5.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.duo-api-req-pkt {
+  animation: duo-api-req 4.8s linear infinite;
+}
+
+.duo-api-res-pkt {
+  animation: duo-api-res 6.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .duo-ai-beam,
+  .duo-web-seg,
+  .duo-api-req-pkt,
+  .duo-api-res-pkt {
+    animation: none !important;
+  }
 }
 
 @layer components {

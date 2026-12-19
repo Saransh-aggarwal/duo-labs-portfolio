@@ -25,7 +25,7 @@ const DOMAINS: CapabilityDomain[] = [
     headline: "Autonomous workflows & LLM-powered products",
     description:
       "We turn models into reliable user-facing apps — structured outputs, tool calling, RAG pipelines, and eval-ready agents.",
-    pipeline: ["Prompt / Event", "Agent Router", "Verified Output"],
+    pipeline: ["Prompt", "Router", "Output"],
     deliverables: ["RAG Copilots", "Multi-Step Agents", "Voice / Vision Apps", "API Orchestration"],
     accentColor: "#F59E0B",
   },
@@ -55,6 +55,111 @@ const DOMAINS: CapabilityDomain[] = [
   },
 ];
 
+function PipelineVisual({ domain }: { domain: CapabilityDomain }) {
+  if (domain.key === "ai") {
+    return (
+      <div
+        data-pipeline-kind="ai"
+        className="hw-well space-y-2.5 p-3"
+      >
+        <div className="relative flex items-center justify-between gap-2">
+          {/* Connecting track with slow neural pulse */}
+          <div className="pointer-events-none absolute top-1/2 right-4 left-4 h-1 -translate-y-1/2 overflow-hidden bg-[var(--border-subtle)]">
+            <div
+              className="duo-ai-beam h-full w-1/4"
+              style={{ backgroundColor: domain.accentColor }}
+            />
+          </div>
+          {domain.pipeline.map((step) => (
+            <span
+              key={step}
+              className="relative z-10 border-2 border-[var(--border)] bg-[var(--surface)] px-2 py-1 font-mono text-[10px] font-bold uppercase text-[var(--ink)]"
+            >
+              {step}
+            </span>
+          ))}
+        </div>
+        <p className="font-mono text-[10px] text-[var(--ink-muted)]">
+          Multi-step reasoning loop · tool verification
+        </p>
+      </div>
+    );
+  }
+
+  if (domain.key === "web") {
+    return (
+      <div
+        data-pipeline-kind="web"
+        className="hw-well space-y-2 p-3"
+      >
+        <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase text-[var(--ink)]">
+          <span>{domain.pipeline[0]}</span>
+          <span className="text-[var(--ink-muted)]">→</span>
+          <span>{domain.pipeline[1]}</span>
+          <span className="text-[var(--ink-muted)]">→</span>
+          <span>{domain.pipeline[2]}</span>
+        </div>
+        <div className="grid grid-cols-12 gap-1" aria-hidden="true">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <span
+              key={i}
+              className="duo-web-seg h-2 border border-[var(--border)]"
+              style={{
+                backgroundColor: domain.accentColor,
+                animationDelay: `${(i * 0.28).toFixed(2)}s`,
+              }}
+            />
+          ))}
+        </div>
+        <p className="font-mono text-[10px] text-[var(--ink-muted)]">
+          Segmented edge build · progressive hydration
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      data-pipeline-kind="systems"
+      className="hw-well space-y-2 p-3"
+    >
+      <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase text-[var(--ink)]">
+        <span>{domain.pipeline[0]}</span>
+        <span className="text-[var(--ink-muted)]">⇄</span>
+        <span>{domain.pipeline[2]}</span>
+      </div>
+      {/* Dual-lane Request / Response sync */}
+      <div className="space-y-1.5" aria-hidden="true">
+        <div className="flex items-center gap-2">
+          <span className="w-8 font-mono text-[9px] font-bold uppercase text-[var(--ink-muted)]">
+            REQ
+          </span>
+          <div className="relative h-1.5 flex-1 overflow-hidden bg-[var(--border-subtle)]">
+            <div
+              className="duo-api-req-pkt h-full w-1/5"
+              style={{ backgroundColor: domain.accentColor }}
+            />
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-8 font-mono text-[9px] font-bold uppercase text-[var(--ink-muted)]">
+            ACK
+          </span>
+          <div className="relative h-1.5 flex-1 overflow-hidden bg-[var(--border-subtle)]">
+            <div
+              className="duo-api-res-pkt h-full w-1/5"
+              style={{ backgroundColor: "#38BDF8" }}
+            />
+          </div>
+        </div>
+      </div>
+      <p className="font-mono text-[10px] text-[var(--ink-muted)]">
+        Full-duplex sync · typed payloads
+      </p>
+    </div>
+  );
+}
+
 export function HeroCapabilitiesPanel({
   projects,
   members,
@@ -70,7 +175,7 @@ export function HeroCapabilitiesPanel({
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % DOMAINS.length);
-    }, 4800);
+    }, 6500);
     return () => window.clearInterval(timer);
   }, [paused]);
 
@@ -87,7 +192,7 @@ export function HeroCapabilitiesPanel({
       onMouseLeave={() => setPaused(false)}
       className="hw-card flex h-full flex-col justify-between p-5 sm:p-6"
     >
-      {/* Top Status Bar + Mini Side Bot */}
+      {/* Top Status Bar */}
       <div className="flex items-center justify-between gap-2 border-b-2 border-[var(--border-subtle)] pb-3">
         <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase text-[var(--ink-muted)]">
           <span
@@ -97,7 +202,6 @@ export function HeroCapabilitiesPanel({
           <span>WHAT WE BUILD // LIVE</span>
         </div>
 
-        {/* Sleek Mini Companion Bot Badge */}
         <div
           className="inline-flex items-center gap-1.5 border-2 border-[var(--border)] bg-[var(--surface-recessed)] px-2 py-0.5 font-mono text-[10px] font-bold uppercase text-[var(--ink)]"
           title="Active domain mode"
@@ -163,22 +267,8 @@ export function HeroCapabilitiesPanel({
           </div>
         </div>
 
-        {/* Live Animated Pipeline Strip (Pure CSS GPU transform) */}
-        <div className="hw-well space-y-2 p-3">
-          <div className="flex items-center justify-between gap-2 font-mono text-[10px] font-bold uppercase text-[var(--ink)]">
-            <span>{active.pipeline[0]}</span>
-            <span className="text-[var(--ink-muted)]">→</span>
-            <span>{active.pipeline[1]}</span>
-            <span className="text-[var(--ink-muted)]">→</span>
-            <span>{active.pipeline[2]}</span>
-          </div>
-          <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-subtle)]">
-            <div
-              className="duo-signal-dot h-full w-1/3 rounded-full"
-              style={{ backgroundColor: active.accentColor }}
-            />
-          </div>
-        </div>
+        {/* Distinct Per-Domain Animated Pipeline */}
+        <PipelineVisual domain={active} />
 
         {/* Deliverable Pills */}
         <div className="grid grid-cols-2 gap-2">

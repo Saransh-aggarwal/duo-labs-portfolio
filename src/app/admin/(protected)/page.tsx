@@ -59,6 +59,17 @@ export default async function AdminDashboardPage() {
         </span>
       </div>
 
+      {storageMode !== "postgres" && (
+        <div className="hw-well border-[var(--status-limited)] px-4 py-3 font-mono text-xs text-[var(--ink)]">
+          <strong className="uppercase text-[var(--status-limited)]">
+            Temp Storage Active:
+          </strong>{" "}
+          No Postgres URL detected in this deployment&apos;s Environment Variables.
+          Connect Neon in <strong>Vercel → Storage → Connect to Project</strong>,
+          then <strong>Redeploy</strong> to persist all changes automatically.
+        </div>
+      )}
+
       <VisibilityBar visibility={visibility} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

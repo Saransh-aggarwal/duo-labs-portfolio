@@ -62,62 +62,100 @@ export function VisibilityBar({ visibility }: { visibility: VisibilityManifest }
   };
 
   return (
-    <div id="admin-visibility-bar" className="hw-card p-4 sm:p-5">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+    <div id="admin-visibility-bar" className="hw-card overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b-2 border-[var(--border)] bg-[var(--surface-recessed)] px-4 py-3 sm:px-5">
         <p className="font-mono text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
-          Live Frontend Visibility & Master Toggles
+          Live Frontend Visibility
         </p>
         <p className="font-mono text-[11px] text-[var(--ink-muted)]">
-          Click any toggle to turn a section ON/OFF immediately
+          Toggle sections ON or OFF instantly
         </p>
       </div>
-      <div className="flex flex-wrap gap-2.5">
+
+      <ul className="divide-y-2 divide-[var(--border-subtle)]">
         {entries.map((entry) => {
           const stateText = entry.live
             ? "LIVE"
             : !entry.enabled
             ? "OFF"
-            : "HIDDEN";
+            : "HIDDEN · 0 ITEMS";
           return (
-            <button
+            <li
               key={entry.key}
-              type="button"
-              disabled={isPending}
               data-visibility-pill={entry.key}
               data-visibility-state={entry.live ? "live" : "hidden"}
-              onClick={() => handleToggle(entry.key, !entry.enabled)}
-              title={
-                entry.enabled
-                  ? `Click to turn ${entry.label} section OFF`
-                  : `Click to turn ${entry.label} section ON`
-              }
-              className="hw-btn h-auto gap-2 px-3 py-2 text-left text-xs"
-              style={{
-                borderColor: entry.live ? "var(--status-open)" : "var(--status-limited)",
-                backgroundColor: entry.live
-                  ? "var(--status-bg)"
-                  : "var(--surface-recessed)",
-                color: "var(--ink)",
-              }}
+              className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5"
             >
-              {entry.live ? (
-                <Eye className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--status-open)" }} />
-              ) : (
-                <EyeOff
-                  className="h-3.5 w-3.5 shrink-0"
-                  style={{ color: "var(--status-limited)" }}
-                />
-              )}
-              <span>
-                {entry.label}: {stateText}
-              </span>
-              <span className="text-[10px] font-normal text-[var(--ink-muted)]">
-                ({entry.detail})
-              </span>
-            </button>
+              <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+                {entry.live ? (
+                  <Eye
+                    className="h-4 w-4 shrink-0"
+                    style={{ color: "var(--status-open)" }}
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <EyeOff
+                    className="h-4 w-4 shrink-0"
+                    style={{ color: "var(--status-limited)" }}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="font-mono text-sm font-bold uppercase text-[var(--ink)]">
+                  {entry.label}
+                </span>
+                <span
+                  className="border px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase"
+                  style={{
+                    borderColor: entry.live
+                      ? "var(--status-open)"
+                      : "var(--status-limited)",
+                    backgroundColor: entry.live
+                      ? "var(--status-bg)"
+                      : "var(--surface-recessed)",
+                    color: "var(--ink)",
+                  }}
+                >
+                  {stateText}
+                </span>
+                <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                  {entry.detail}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={entry.enabled}
+                aria-label={`Toggle ${entry.label} section`}
+                disabled={isPending}
+                onClick={() => handleToggle(entry.key, !entry.enabled)}
+                className="inline-flex shrink-0 cursor-pointer items-center gap-2 disabled:opacity-60"
+              >
+                <span className="font-mono text-[11px] font-bold uppercase text-[var(--ink-muted)]">
+                  {entry.enabled ? "ON" : "OFF"}
+                </span>
+                <span
+                  className="relative inline-flex h-6 w-11 items-center border-2 border-[var(--border)] transition-colors"
+                  style={{
+                    backgroundColor: entry.enabled
+                      ? "var(--status-open)"
+                      : "var(--surface-recessed)",
+                  }}
+                >
+                  <span
+                    className="inline-block h-4 w-4 border border-[var(--border)] bg-[var(--surface)] transition-transform duration-150"
+                    style={{
+                      transform: entry.enabled
+                        ? "translateX(20px)"
+                        : "translateX(2px)",
+                    }}
+                  />
+                </span>
+              </button>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 }
