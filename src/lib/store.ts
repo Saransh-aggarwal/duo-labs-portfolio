@@ -1,0 +1,559 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { asc, desc, eq } from "drizzle-orm";
+import { DEFAULT_PORTFOLIO_DATA } from "@/data/default-portfolio";
+import { getDb, isPostgresConfigured } from "@/db";
+import * as schema from "@/db/schema";
+import type {
+  Collaborator,
+  ContributorTag,
+  Experience,
+  Member,
+  Message,
+  PortfolioData,
+  Project,
+  StorageMode,
+  StudioSettings,
+} from "./types";
+
+const globalForStore = globalThis as unknown as {
+  __duoPortfolioMemory?: PortfolioData;
+};
+
+function getJsonFilePath(): string {
+  if (process.env.VERCEL) {
+    return "/tmp/duo-labs-portfolio.json";
+  }
+  return path.join(process.cwd(), ".data", "portfolio.json");
+}
+
+function cloneDefault(): PortfolioData {
+  return JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO_DATA)) as PortfolioData;
+}
+
+async function readJsonStore(): Promise<{ data: PortfolioData; mode: StorageMode }> {
+  const filePath = getJsonFilePath();
+  try {
+    const raw = await fs.readFile(filePath, "utf8");
+    const parsed = JSON.parse(raw) as PortfolioData;
+    globalForStore.__duoPortfolioMemory = parsed;
+    return { data: parsed, mode: "json-local" };
+  } catch {
+    if (globalForStore.__duoPortfolioMemory) {
+      return { data: globalForStore.__duoPortfolioMemory, mode: "memory" };
+    }
+    const fresh = cloneDefault();
+    globalForStore.__duoPortfolioMemory = fresh;
+    try {
+      await fs.mkdir(path.dirname(filePath), { recursive: true });
+      await fs.writeFile(filePath, JSON.stringify(fresh, null, 2), "utf8");
+      return { data: fresh, mode: "json-local" };
+    } catch {
+      return { data: fresh, mode: "memory" };
+    }
+  }
+}
+
+async function writeJsonStore(data: PortfolioData): Promise<void> {
+  globalForStore.__duoPortfolioMemory = data;
+  const filePath = getJsonFilePath();
+  try {
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
+    await fs.writeFile(filePath, JSON.stringify(data, null, 2), "utf8");
+  } catch {
+    // Read-only filesystem fallback stays in memory
+  }
+}
+
+export function getStorageMode(): StorageMode {
+  if (isPostgresConfigured()) return "postgres";
+  return process.env.VERCEL ? "memory" : "json-local";
+}
+
+function mapSettings(row: typeof schema.studioSettings.$inferSelect): StudioSettings {
+  return {
+    id: row.id,
+    studioName: row.studioName,
+    tagline: row.tagline,
+    heroSubtitle: row.heroSubtitle,
+    studioNote: row.studioNote,
+    availabilityStatus: (row.availabilityStatus as StudioSettings["availabilityStatus"]) ?? "open",
+    availabilityLabel: row.availabilityLabel,
+    contactEmail: row.contactEmail,
+    bookingUrl: row.bookingUrl,
+    location: row.location,
+    contactFormEnabled: row.contactFormEnabled,
+    socials: row.socials ?? {},
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function mapMember(row: typeof schema.members.$inferSelect): Member {
+  return {
+    id: row.id,
+    slotLabel: row.slotLabel,
+    name: row.name,
+    role: row.role,
+    specialty: row.specialty,
+    bio: row.bio,
+    avatarUrl: row.avatarUrl,
+    skills: row.skills ?? [],
+    githubUrl: row.githubUrl,
+    linkedinUrl: row.linkedinUrl,
+    websiteUrl: row.websiteUrl,
+    published: row.published,
+    sortOrder: row.sortOrder,
+  };
+}
+
+function mapProject(row: typeof schema.projects.$inferSelect): Project {
+  return {
+    id: row.id,
+    title: row.title,
+    slug: row.slug,
+    summary: row.summary,
+    description: row.description,
+    category: row.category,
+    contributor: (row.contributor as ContributorTag) ?? "CO-OP",
+    techStack: row.techStack ?? [],
+    thumbnailUrl: row.thumbnailUrl,
+    liveUrl: row.liveUrl,
+    repoUrl: row.repoUrl,
+    featured: row.featured,
+    published: row.published,
+    sortOrder: row.sortOrder,
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+function mapExperience(row: typeof schema.experiences.$inferSelect): Experience {
+  return {
+    id: row.id,
+    role: row.role,
+    organization: row.organization,
+    period: row.period,
+    description: row.description,
+    contributor: (row.contributor as ContributorTag) ?? "CO-OP",
+    published: row.published,
+    sortOrder: row.sortOrder,
+  };
+}
+
+function mapCollaborator(row: typeof schema.collaborators.$inferSelect): Collaborator {
+  return {
+    id: row.id,
+    name: row.name,
+    role: row.role,
+    company: row.company,
+    avatarUrl: row.avatarUrl,
+    quote: row.quote,
+    websiteUrl: row.websiteUrl,
+    published: row.published,
+    sortOrder: row.sortOrder,
+  };
+}
+
+function mapMessage(row: typeof schema.messages.$inferSelect): Message {
+  return {
+    id: row.id,
+    senderName: row.senderName,
+    senderEmail: row.senderEmail,
+    budgetRange: row.budgetRange,
+    brief: row.brief,
+    isRead: row.isRead,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+async function seedPostgresIfEmpty() {
+  const db = getDb();
+  const existing = await db.select().from(schema.studioSettings).limit(1);
+  if (existing.length > 0) return;
+
+  const d = DEFAULT_PORTFOLIO_DATA;
+  await db.insert(schema.studioSettings).values({
+    id: "default",
+    studioName: d.settings.studioName,
+    tagline: d.settings.tagline,
+    heroSubtitle: d.settings.heroSubtitle,
+    studioNote: d.settings.studioNote,
+    availabilityStatus: d.settings.availabilityStatus,
+    availabilityLabel: d.settings.availabilityLabel,
+    contactEmail: d.settings.contactEmail,
+    bookingUrl: d.settings.bookingUrl,
+    location: d.settings.location,
+    contactFormEnabled: d.settings.contactFormEnabled,
+    socials: d.settings.socials,
+  });
+
+  if (d.members.length) {
+    await db.insert(schema.members).values(d.members);
+  }
+  if (d.projects.length) {
+    await db.insert(schema.projects).values(
+      d.projects.map((p) => ({
+        ...p,
+        updatedAt: new Date(p.updatedAt),
+      }))
+    );
+  }
+  if (d.experiences.length) {
+    await db.insert(schema.experiences).values(d.experiences);
+  }
+  if (d.collaborators.length) {
+    await db.insert(schema.collaborators).values(d.collaborators);
+  }
+}
+
+export const portfolioStore = {
+  async getAll(): Promise<PortfolioData> {
+    if (isPostgresConfigured()) {
+      const db = getDb();
+      await seedPostgresIfEmpty();
+      const [settingsRows, memberRows, projectRows, expRows, allyRows, msgRows] =
+        await Promise.all([
+          db.select().from(schema.studioSettings).limit(1),
+          db.select().from(schema.members).orderBy(asc(schema.members.sortOrder)),
+          db.select().from(schema.projects).orderBy(asc(schema.projects.sortOrder)),
+          db.select().from(schema.experiences).orderBy(asc(schema.experiences.sortOrder)),
+          db
+            .select()
+            .from(schema.collaborators)
+            .orderBy(asc(schema.collaborators.sortOrder)),
+          db.select().from(schema.messages).orderBy(desc(schema.messages.createdAt)),
+        ]);
+
+      return {
+        settings: settingsRows[0]
+          ? mapSettings(settingsRows[0])
+          : DEFAULT_PORTFOLIO_DATA.settings,
+        members: memberRows.map(mapMember),
+        projects: projectRows.map(mapProject),
+        experiences: expRows.map(mapExperience),
+        collaborators: allyRows.map(mapCollaborator),
+        messages: msgRows.map(mapMessage),
+      };
+    }
+
+    const { data } = await readJsonStore();
+    return {
+      ...data,
+      members: [...data.members].sort((a, b) => a.sortOrder - b.sortOrder),
+      projects: [...data.projects].sort((a, b) => a.sortOrder - b.sortOrder),
+      experiences: [...data.experiences].sort((a, b) => a.sortOrder - b.sortOrder),
+      collaborators: [...data.collaborators].sort((a, b) => a.sortOrder - b.sortOrder),
+      messages: [...data.messages].sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+      ),
+    };
+  },
+
+  async updateSettings(input: Omit<StudioSettings, "id" | "updatedAt">): Promise<StudioSettings> {
+    const now = new Date();
+    if (isPostgresConfigured()) {
+      const db = getDb();
+      await seedPostgresIfEmpty();
+      const [row] = await db
+        .update(schema.studioSettings)
+        .set({ ...input, updatedAt: now })
+        .where(eq(schema.studioSettings.id, "default"))
+        .returning();
+      return mapSettings(row);
+    }
+
+    const { data } = await readJsonStore();
+    const updated: StudioSettings = {
+      ...input,
+      id: "default",
+      updatedAt: now.toISOString(),
+    };
+    data.settings = updated;
+    await writeJsonStore(data);
+    return updated;
+  },
+
+  async upsertMember(input: Omit<Member, "id"> & { id?: string }): Promise<Member> {
+    const id = input.id || `member-${crypto.randomUUID().slice(0, 8)}`;
+    const record: Member = { ...input, id };
+    if (isPostgresConfigured()) {
+      const db = getDb();
+      const [existing] = await db
+        .select()
+        .from(schema.members)
+        .where(eq(schema.members.id, id));
+      if (existing) {
+        const [row] = await db
+          .update(schema.members)
+          .set(record)
+          .where(eq(schema.members.id, id))
+          .returning();
+        return mapMember(row);
+      }
+      const [row] = await db.insert(schema.members).values(record).returning();
+      return mapMember(row);
+    }
+
+    const { data } = await readJsonStore();
+    const idx = data.members.findIndex((m) => m.id === id);
+    if (idx >= 0) data.members[idx] = record;
+    else data.members.push(record);
+    await writeJsonStore(data);
+    return record;
+  },
+
+  async toggleMemberPublished(id: string, published: boolean): Promise<void> {
+    if (isPostgresConfigured()) {
+      await getDb()
+        .update(schema.members)
+        .set({ published })
+        .where(eq(schema.members.id, id));
+      return;
+    }
+    const { data } = await readJsonStore();
+    const item = data.members.find((m) => m.id === id);
+    if (item) {
+      item.published = published;
+      await writeJsonStore(data);
+    }
+  },
+
+  async deleteMember(id: string): Promise<void> {
+    if (isPostgresConfigured()) {
+      await getDb().delete(schema.members).where(eq(schema.members.id, id));
+      return;
+    }
+    const { data } = await readJsonStore();
+    data.members = data.members.filter((m) => m.id !== id);
+    await writeJsonStore(data);
+  },
+
+  async upsertProject(
+    input: Omit<Project, "id" | "updatedAt"> & { id?: string }
+  ): Promise<Project> {
+    const id = input.id || `proj-${crypto.randomUUID().slice(0, 8)}`;
+    const now = new Date();
+    const record: Project = { ...input, id, updatedAt: now.toISOString() };
+    if (isPostgresConfigured()) {
+      const db = getDb();
+      const [existing] = await db
+        .select()
+        .from(schema.projects)
+        .where(eq(schema.projects.id, id));
+      if (existing) {
+        const [row] = await db
+          .update(schema.projects)
+          .set({ ...input, id, updatedAt: now })
+          .where(eq(schema.projects.id, id))
+          .returning();
+        return mapProject(row);
+      }
+      const [row] = await db
+        .insert(schema.projects)
+        .values({ ...input, id, updatedAt: now })
+        .returning();
+      return mapProject(row);
+    }
+
+    const { data } = await readJsonStore();
+    const idx = data.projects.findIndex((p) => p.id === id);
+    if (idx >= 0) data.projects[idx] = record;
+    else data.projects.push(record);
+    await writeJsonStore(data);
+    return record;
+  },
+
+  async toggleProjectPublished(id: string, published: boolean): Promise<void> {
+    if (isPostgresConfigured()) {
+      await getDb()
+        .update(schema.projects)
+        .set({ published, updatedAt: new Date() })
+        .where(eq(schema.projects.id, id));
+      return;
+    }
+    const { data } = await readJsonStore();
+    const item = data.projects.find((p) => p.id === id);
+    if (item) {
+      item.published = published;
+      item.updatedAt = new Date().toISOString();
+      await writeJsonStore(data);
+    }
+  },
+
+  async deleteProject(id: string): Promise<void> {
+    if (isPostgresConfigured()) {
+      await getDb().delete(schema.projects).where(eq(schema.projects.id, id));
+      return;
+    }
+    const { data } = await readJsonStore();
+    data.projects = data.projects.filter((p) => p.id !== id);
+    await writeJsonStore(data);
+  },
+
+  async upsertExperience(
+    input: Omit<Experience, "id"> & { id?: string }
+  ): Promise<Experience> {
+    const id = input.id || `exp-${crypto.randomUUID().slice(0, 8)}`;
+    const record: Experience = { ...input, id };
+    if (isPostgresConfigured()) {
+      const db = getDb();
+      const [existing] = await db
+        .select()
+        .from(schema.experiences)
+        .where(eq(schema.experiences.id, id));
+      if (existing) {
+        const [row] = await db
+          .update(schema.experiences)
+          .set(record)
+          .where(eq(schema.experiences.id, id))
+          .returning();
+        return mapExperience(row);
+      }
+      const [row] = await db.insert(schema.experiences).values(record).returning();
+      return mapExperience(row);
+    }
+
+    const { data } = await readJsonStore();
+    const idx = data.experiences.findIndex((e) => e.id === id);
+    if (idx >= 0) data.experiences[idx] = record;
+    else data.experiences.push(record);
+    await writeJsonStore(data);
+    return record;
+  },
+
+  async toggleExperiencePublished(id: string, published: boolean): Promise<void> {
+    if (isPostgresConfigured()) {
+      await getDb()
+        .update(schema.experiences)
+        .set({ published })
+        .where(eq(schema.experiences.id, id));
+      return;
+    }
+    const { data } = await readJsonStore();
+    const item = data.experiences.find((e) => e.id === id);
+    if (item) {
+      item.published = published;
+      await writeJsonStore(data);
+    }
+  },
+
+  async deleteExperience(id: string): Promise<void> {
+    if (isPostgresConfigured()) {
+      await getDb().delete(schema.experiences).where(eq(schema.experiences.id, id));
+      return;
+    }
+    const { data } = await readJsonStore();
+    data.experiences = data.experiences.filter((e) => e.id !== id);
+    await writeJsonStore(data);
+  },
+
+  async upsertCollaborator(
+    input: Omit<Collaborator, "id"> & { id?: string }
+  ): Promise<Collaborator> {
+    const id = input.id || `ally-${crypto.randomUUID().slice(0, 8)}`;
+    const record: Collaborator = { ...input, id };
+    if (isPostgresConfigured()) {
+      const db = getDb();
+      const [existing] = await db
+        .select()
+        .from(schema.collaborators)
+        .where(eq(schema.collaborators.id, id));
+      if (existing) {
+        const [row] = await db
+          .update(schema.collaborators)
+          .set(record)
+          .where(eq(schema.collaborators.id, id))
+          .returning();
+        return mapCollaborator(row);
+      }
+      const [row] = await db.insert(schema.collaborators).values(record).returning();
+      return mapCollaborator(row);
+    }
+
+    const { data } = await readJsonStore();
+    const idx = data.collaborators.findIndex((c) => c.id === id);
+    if (idx >= 0) data.collaborators[idx] = record;
+    else data.collaborators.push(record);
+    await writeJsonStore(data);
+    return record;
+  },
+
+  async toggleCollaboratorPublished(id: string, published: boolean): Promise<void> {
+    if (isPostgresConfigured()) {
+      await getDb()
+        .update(schema.collaborators)
+        .set({ published })
+        .where(eq(schema.collaborators.id, id));
+      return;
+    }
+    const { data } = await readJsonStore();
+    const item = data.collaborators.find((c) => c.id === id);
+    if (item) {
+      item.published = published;
+      await writeJsonStore(data);
+    }
+  },
+
+  async deleteCollaborator(id: string): Promise<void> {
+    if (isPostgresConfigured()) {
+      await getDb()
+        .delete(schema.collaborators)
+        .where(eq(schema.collaborators.id, id));
+      return;
+    }
+    const { data } = await readJsonStore();
+    data.collaborators = data.collaborators.filter((c) => c.id !== id);
+    await writeJsonStore(data);
+  },
+
+  async addMessage(
+    input: Omit<Message, "id" | "isRead" | "createdAt">
+  ): Promise<Message> {
+    const id = `msg-${crypto.randomUUID().slice(0, 8)}`;
+    const now = new Date();
+    const record: Message = {
+      ...input,
+      id,
+      isRead: false,
+      createdAt: now.toISOString(),
+    };
+    if (isPostgresConfigured()) {
+      const [row] = await getDb()
+        .insert(schema.messages)
+        .values({ ...input, id, isRead: false, createdAt: now })
+        .returning();
+      return mapMessage(row);
+    }
+
+    const { data } = await readJsonStore();
+    data.messages.unshift(record);
+    await writeJsonStore(data);
+    return record;
+  },
+
+  async markMessageRead(id: string, isRead: boolean): Promise<void> {
+    if (isPostgresConfigured()) {
+      await getDb()
+        .update(schema.messages)
+        .set({ isRead })
+        .where(eq(schema.messages.id, id));
+      return;
+    }
+    const { data } = await readJsonStore();
+    const item = data.messages.find((m) => m.id === id);
+    if (item) {
+      item.isRead = isRead;
+      await writeJsonStore(data);
+    }
+  },
+
+  async deleteMessage(id: string): Promise<void> {
+    if (isPostgresConfigured()) {
+      await getDb().delete(schema.messages).where(eq(schema.messages.id, id));
+      return;
+    }
+    const { data } = await readJsonStore();
+    data.messages = data.messages.filter((m) => m.id !== id);
+    await writeJsonStore(data);
+  },
+};

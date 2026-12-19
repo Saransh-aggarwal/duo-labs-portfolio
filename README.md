@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DUO // LABS — Retro-Modern Studio Portfolio & GM Console CMS
 
-## Getting Started
+A high-performance, flexible **2-person (or solo / 1–N) freelance studio portfolio** built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS v4**, **GSAP**, and a built-in **Admin Panel (`/admin`)** with automatic **hide-if-empty** section and navigation rendering.
 
-First, run the development server:
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/Saransh-aggarwal/duo-labs-portfolio)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Features
+
+- **Light-First Retro Hardware Aesthetic + Animated Dark Swipe**
+  - Defaults to **Light Mode** (*Retro Synth Lab*: warm stone `#F5F3EE`, crisp `#161922` ink, cobalt `#2563EB`, amber `#F59E0B`).
+  - Toggle switches to **Dark Mode** (*16-Bit Arcade Night*: midnight navy `#0B0E17`, arcade gold `#FFD700`, cyan `#00F0FF`, emerald `#39FF14`) with a **full-screen curtain swipe animation** (View Transitions API + GSAP fallback).
+- **Cursor-Reactive GPU Motion Islands**
+  - **Co-Op Automaton (`CoOpAutomaton.tsx`)**: Lightweight inline SVG robot whose eyes track cursor direction (`atan2`), antennae sway, and chest fader slider slides horizontally with pointer X. Click to blink.
+  - **Multi-Plane Parallax Cards (`ParallaxBentoCard.tsx`)**: 3D tilt, staggered internal depth layers, and a magnetic bottom cursor rail.
+  - Respects `prefers-reduced-motion: reduce` automatically.
+- **Strict "Hide-If-Empty" Visibility Engine**
+  - If a section (`Team`, `Projects`, `Experience`, `Allies`, or `Contact`) has **0 published items**, both its navigation tab and page section vanish from the rendered HTML.
+  - Optional card fields (`Live Demo`, `Source Repo`, `Quote`, `Booking URL`) hide cleanly when empty.
+- **Flexible Team Roster**
+  - Add, edit, reorder, or unpublish builders in `/admin/team`. Layout adapts automatically: `0` = hidden, `1` = solo spotlight, `2` = duo split, `3+` = multi-column grid.
+- **GM Console Admin Panel (`/admin`)**
+  - Live **Frontend Visibility Bar** displaying `LIVE` vs `HIDDEN` status pills per section.
+  - Full CRUD for Studio Settings, Team, Projects (with image upload), Experience, Collaborators, and Client Messages.
+  - Protected via **GitHub OAuth (allowlisted accounts)** or **Studio Passcode**.
+- **Zero-Config Dual-Mode Storage**
+  - Works out of the box locally with zero database setup (JSON store in `.data/portfolio.json`).
+  - Upgrades seamlessly to **Neon Serverless Postgres + Drizzle ORM** the moment `DATABASE_URL` is configured.
+
+---
+
+## Architecture Overview
+
+```text
+Public Visitor ──▶ Vercel Edge CDN (ISR Cached HTML, zero DB hit per view)
+                        ▲
+                        │ revalidateTag("portfolio") on save
+Admin (/admin) ──▶ Next.js Server Actions + Zod ──▶ Neon Postgres (or JSON fallback)
+               └── /api/upload                  ──▶ Vercel Blob (or local /public/uploads)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — Deep dive into data flow, caching, visibility engine, motion islands, and security.
+- [docs/DEPLOYMENT.md](./docs/DEPLOYMENT.md) — Step-by-step Vercel, Neon Postgres, Vercel Blob, and GitHub OAuth setup.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Quick Start (Local Development)
 
-## Learn More
+```bash
+npm install
+npm run dev
+```
 
-To learn more about Next.js, take a look at the following resources:
+Open [http://localhost:3000](http://localhost:3000) to view the portfolio, and [http://localhost:3000/admin](http://localhost:3000/admin) to open the GM Console.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+> **Demo Admin Passcode** (active only when `ADMIN_PASSWORD` and GitHub OAuth are unset): `coop-admin-2026`
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Verification Commands
 
-## Deploy on Vercel
+```bash
+npx tsx scripts/verify-visibility.ts   # Verify hide-if-empty & team-size logic
+npx tsc --noEmit                       # TypeScript check
+npm run lint                           # ESLint check
+npm run build                          # Production build
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Environment Variables
+
+Copy `.env.example` to `.env.local` for production configuration:
+
+| Variable | Required | Purpose |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | Optional | Neon/Postgres connection string (enables Postgres + Drizzle mode) |
+| `BLOB_READ_WRITE_TOKEN` | Optional | Vercel Blob token for cloud image uploads |
+| `ADMIN_PASSWORD` | Recommended | Custom passcode for `/admin/login` (disables demo passcode) |
+| `SESSION_SECRET` | Recommended | Secret for signing HMAC-SHA256 admin session cookies |
+| `GITHUB_CLIENT_ID` | Optional | Enables GitHub OAuth login for `/admin` |
+| `GITHUB_CLIENT_SECRET` | Optional | GitHub OAuth app secret |
+| `ADMIN_GITHUB_ALLOWLIST` | Optional | Comma-separated GitHub usernames/emails allowed into `/admin` |
+
+---
+
+## License
+
+MIT
