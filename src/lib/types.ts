@@ -1,11 +1,20 @@
 export type AvailabilityStatus = "open" | "limited" | "booked";
 export type ContributorTag = "CO-OP" | "P1" | "P2" | "SOLO";
+export type SectionKey = "party" | "projects" | "experience" | "collaborators" | "contact";
 
 export interface SocialLinks {
   github?: string;
   x?: string;
   linkedin?: string;
   website?: string;
+}
+
+export interface SectionToggles {
+  party: boolean;
+  projects: boolean;
+  experience: boolean;
+  collaborators: boolean;
+  contact: boolean;
 }
 
 export interface SkillItem {
@@ -22,9 +31,12 @@ export interface StudioSettings {
   availabilityStatus: AvailabilityStatus;
   availabilityLabel: string;
   contactEmail: string;
+  contactPhone: string;
+  notificationWebhookUrl: string;
   bookingUrl: string;
   location: string;
   contactFormEnabled: boolean;
+  sectionToggles: SectionToggles;
   socials: SocialLinks;
   updatedAt: string;
 }
@@ -57,6 +69,9 @@ export interface Project {
   thumbnailUrl: string;
   liveUrl: string;
   repoUrl: string;
+  readmeUrl: string;
+  architectureNotes: string;
+  mermaidDiagram: string;
   featured: boolean;
   published: boolean;
   sortOrder: number;
@@ -108,15 +123,10 @@ export interface PortfolioData {
 export type StorageMode = "postgres" | "json-local" | "memory";
 
 export interface VisibilityManifest {
-  sections: {
-    party: boolean;
-    projects: boolean;
-    experience: boolean;
-    collaborators: boolean;
-    contact: boolean;
-  };
+  sections: SectionToggles;
+  toggles: SectionToggles;
   navItems: Array<{
-    key: "party" | "projects" | "experience" | "collaborators" | "contact";
+    key: SectionKey;
     label: string;
     href: string;
   }>;

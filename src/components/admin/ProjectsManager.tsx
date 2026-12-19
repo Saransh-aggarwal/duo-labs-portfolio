@@ -2,7 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
+import {
+  Download,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Pencil,
+  Plus,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import type { Project } from "@/lib/types";
 import {
   deleteProjectAction,
@@ -14,13 +24,39 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
   const router = useRouter();
   const [editing, setEditing] = useState<Project | null>(null);
   const [showForm, setShowForm] = useState(false);
+
+  // Controlled fields so GitHub README fetch populates cleanly
+  const [title, setTitle] = useState("");
+  const [category, setCategory] = useState("Web App");
+  const [contributor, setContributor] = useState<Project["contributor"]>("CO-OP");
+  const [summary, setSummary] = useState("");
+  const [description, setDescription] = useState("");
+  const [techStackText, setTechStackText] = useState("");
+  const [liveUrl, setLiveUrl] = useState("");
+  const [repoUrl, setRepoUrl] = useState("");
+  const [readmeUrl, setReadmeUrl] = useState("");
+  const [architectureNotes, setArchitectureNotes] = useState("");
+  const [mermaidDiagram, setMermaidDiagram] = useState("");
   const [thumbUrl, setThumbUrl] = useState("");
+
   const [uploading, setUploading] = useState(false);
+  const [fetchingReadme, setFetchingReadme] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [isPending, startTransition] = useTransition();
 
   const openNew = () => {
     setEditing(null);
+    setTitle("");
+    setCategory("Web App");
+    setContributor("CO-OP");
+    setSummary("");
+    setDescription("");
+    setTechStackText("");
+    setLiveUrl("");
+    setRepoUrl("");
+    setReadmeUrl("");
+    setArchitectureNotes("");
+    setMermaidDiagram("");
     setThumbUrl("");
     setShowForm(true);
     setFeedback("");
@@ -28,9 +64,66 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
 
   const openEdit = (project: Project) => {
     setEditing(project);
+    setTitle(project.title);
+    setCategory(project.category);
+    setContributor(project.contributor);
+    setSummary(project.summary);
+    setDescription(project.description);
+    setTechStackText(project.techStack.join(", "));
+    setLiveUrl(project.liveUrl);
+    setRepoUrl(project.repoUrl);
+    setReadmeUrl(project.readmeUrl || "");
+    setArchitectureNotes(project.architectureNotes || "");
+    setMermaidDiagram(project.mermaidDiagram || "");
     setThumbUrl(project.thumbnailUrl);
     setShowForm(true);
     setFeedback("");
+  };
+
+  const handleFetchReadme = async () => {
+    if (!repoUrl.trim()) {
+      setFeedback("Enter a GitHub repository URL first.");
+      return;
+    }
+    setFetchingReadme(true);
+    setFeedback("");
+    try {
+      const res = await fetch("/api/admin/fetch-readme", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ repoUrl }),
+      });
+      const json = (await res.json()) as {
+        error?: string;
+        title?: string;
+        summary?: string;
+        description?: string;
+        techStack?: string[];
+        liveUrl?: string;
+        readmeUrl?: string;
+        architectureNotes?: string;
+        mermaidDiagram?: string;
+      };
+      if (!res.ok) {
+        setFeedback(json.error || "Could not fetch README.");
+      } else {
+        if (json.title && !title) setTitle(json.title);
+        if (json.summary) setSummary(json.summary);
+        if (json.description) setDescription(json.description);
+        if (json.techStack?.length) setTechStackText(json.techStack.join(", "));
+        if (json.liveUrl) setLiveUrl(json.liveUrl);
+        if (json.readmeUrl) setReadmeUrl(json.readmeUrl);
+        if (json.architectureNotes) setArchitectureNotes(json.architectureNotes);
+        if (json.mermaidDiagram) setMermaidDiagram(json.mermaidDiagram);
+        setFeedback(
+          `Fetched README${json.mermaidDiagram ? " + Mermaid diagram" : ""}! Review and save.`
+        );
+      }
+    } catch {
+      setFeedback("Network error fetching README.");
+    } finally {
+      setFetchingReadme(false);
+    }
   };
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -59,7 +152,19 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
   const handleSave = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    formData.set("title", title);
+    formData.set("category", category);
+    formData.set("contributor", contributor);
+    formData.set("summary", summary);
+    formData.set("description", description);
+    formData.set("techStackText", techStackText);
+    formData.set("liveUrl", liveUrl);
+    formData.set("repoUrl", repoUrl);
+    formData.set("readmeUrl", readmeUrl);
+    formData.set("architectureNotes", architectureNotes);
+    formData.set("mermaidDiagram", mermaidDiagram);
     formData.set("thumbnailUrl", thumbUrl);
+
     startTransition(async () => {
       const res = await saveProjectAction(formData);
       if (res.error) {
@@ -91,7 +196,7 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="font-mono text-xs text-[var(--ink-muted)]">
-          Optional Live Demo and Source URLs hide automatically when left blank.
+          Paste a GitHub repo URL to auto-import details & Mermaid diagrams from README.md.
         </p>
         <button type="button" onClick={openNew} className="hw-btn hw-btn-accent px-4 py-2">
           <Plus className="h-4 w-4" />
@@ -122,6 +227,31 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
           </div>
           <input type="hidden" name="id" defaultValue={editing?.id ?? ""} />
 
+          {/* GitHub README Fetcher Bar */}
+          <div className="hw-well space-y-2 p-3">
+            <label htmlFor="p-repo" className="hw-label mb-1">
+              GitHub Repository URL (Optional — Auto-Fetch README)
+            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                id="p-repo"
+                value={repoUrl}
+                onChange={(e) => setRepoUrl(e.target.value)}
+                placeholder="https://github.com/owner/repo"
+                className="hw-input flex-1"
+              />
+              <button
+                type="button"
+                disabled={fetchingReadme}
+                onClick={handleFetchReadme}
+                className="hw-btn hw-btn-primary shrink-0 px-4 py-2 text-xs"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{fetchingReadme ? "Fetching..." : "Fetch README"}</span>
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label htmlFor="p-title" className="hw-label">
@@ -129,9 +259,9 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
               </label>
               <input
                 id="p-title"
-                name="title"
                 required
-                defaultValue={editing?.title ?? ""}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
                 className="hw-input"
               />
             </div>
@@ -142,8 +272,8 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
                 </label>
                 <input
                   id="p-cat"
-                  name="category"
-                  defaultValue={editing?.category ?? "Web App"}
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
                   className="hw-input"
                 />
               </div>
@@ -153,8 +283,10 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
                 </label>
                 <select
                   id="p-contrib"
-                  name="contributor"
-                  defaultValue={editing?.contributor ?? "CO-OP"}
+                  value={contributor}
+                  onChange={(e) =>
+                    setContributor(e.target.value as Project["contributor"])
+                  }
                   className="hw-input"
                 >
                   <option value="CO-OP">CO-OP</option>
@@ -172,62 +304,78 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
             </label>
             <textarea
               id="p-summary"
-              name="summary"
               required
               rows={2}
-              defaultValue={editing?.summary ?? ""}
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
               className="hw-input"
             />
           </div>
 
           <div>
             <label htmlFor="p-desc" className="hw-label">
-              Full Case Study Description (Modal)
+              Full README / Documentation (Markdown supported)
             </label>
             <textarea
               id="p-desc"
-              name="description"
+              rows={5}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder="## Overview&#10;Paste or fetch README markdown..."
+              className="hw-input font-mono text-xs"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="p-arch" className="hw-label">
+              Architecture Notes (Shown on project detail tab)
+            </label>
+            <textarea
+              id="p-arch"
               rows={3}
-              defaultValue={editing?.description ?? ""}
+              value={architectureNotes}
+              onChange={(e) => setArchitectureNotes(e.target.value)}
+              placeholder="Explain how frontend, APIs, database, and caching fit together..."
               className="hw-input"
             />
           </div>
 
           <div>
-            <label htmlFor="p-tech" className="hw-label">
-              Tech Stack (comma-separated)
+            <label htmlFor="p-mermaid" className="hw-label">
+              Mermaid Diagram (Interactive pan / zoom / fullscreen)
             </label>
-            <input
-              id="p-tech"
-              name="techStackText"
-              defaultValue={editing?.techStack.join(", ") ?? ""}
-              placeholder="Next.js, TypeScript, Postgres"
-              className="hw-input"
+            <textarea
+              id="p-mermaid"
+              rows={5}
+              value={mermaidDiagram}
+              onChange={(e) => setMermaidDiagram(e.target.value)}
+              placeholder={`flowchart LR\n  User["Visitor"] --> App["Next.js"]\n  App --> DB[("Postgres")]`}
+              className="hw-input font-mono text-xs"
             />
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="p-tech" className="hw-label">
+                Tech Stack (comma-separated)
+              </label>
+              <input
+                id="p-tech"
+                value={techStackText}
+                onChange={(e) => setTechStackText(e.target.value)}
+                placeholder="Next.js, TypeScript, Postgres"
+                className="hw-input"
+              />
+            </div>
             <div>
               <label htmlFor="p-live" className="hw-label">
                 Live Demo URL (Optional)
               </label>
               <input
                 id="p-live"
-                name="liveUrl"
-                defaultValue={editing?.liveUrl ?? ""}
+                value={liveUrl}
+                onChange={(e) => setLiveUrl(e.target.value)}
                 placeholder="https://..."
-                className="hw-input"
-              />
-            </div>
-            <div>
-              <label htmlFor="p-repo" className="hw-label">
-                Source Repo URL (Optional)
-              </label>
-              <input
-                id="p-repo"
-                name="repoUrl"
-                defaultValue={editing?.repoUrl ?? ""}
-                placeholder="Leave blank to hide Source button"
                 className="hw-input"
               />
             </div>
@@ -330,12 +478,27 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
                   >
                     {project.published ? "LIVE" : "DRAFT"}
                   </span>
+                  {project.mermaidDiagram && (
+                    <span className="hw-well px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase text-[var(--ink-muted)]">
+                      MERMAID
+                    </span>
+                  )}
                 </div>
                 <p className="mt-1 line-clamp-1 font-mono text-xs text-[var(--ink-muted)]">
                   {project.summary}
                 </p>
               </div>
               <div className="flex items-center gap-2">
+                <a
+                  href={`/projects/${project.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hw-btn hw-btn-surface h-8 w-8 p-0"
+                  aria-label={`Open ${project.title}`}
+                  title="Open project detail page"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" />
+                </a>
                 <button
                   type="button"
                   disabled={isPending}

@@ -1,26 +1,38 @@
 "use client";
 
 import { useState } from "react";
-import { Calendar, Check, Copy, Mail, Send } from "lucide-react";
+import { Calendar, Check, Copy, Mail, MessageCircle, Phone, Send } from "lucide-react";
 import type { StudioSettings } from "@/lib/types";
 import { ScrollReveal } from "@/components/motion/ScrollReveal";
 
 export function ContactSection({ settings }: { settings: StudioSettings }) {
   const hasAnyContact = Boolean(
-    settings.contactEmail || settings.bookingUrl || settings.contactFormEnabled
+    settings.contactEmail ||
+      settings.contactPhone ||
+      settings.bookingUrl ||
+      settings.contactFormEnabled
   );
   const [copied, setCopied] = useState(false);
   const [senderName, setSenderName] = useState("");
   const [senderEmail, setSenderEmail] = useState("");
   const [budgetRange, setBudgetRange] = useState("");
   const [brief, setBrief] = useState("");
-  const [website, setWebsite] = useState(""); // honeypot
+  const [website, setWebsite] = useState("");
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">(
     "idle"
   );
   const [feedback, setFeedback] = useState("");
+  const [lastSubmitted, setLastSubmitted] = useState<{
+    name: string;
+    email: string;
+    budget: string;
+    brief: string;
+  } | null>(null);
+  const [directDelivered, setDirectDelivered] = useState(false);
 
   if (!hasAnyContact) return null;
+
+  const phoneDigits = (settings.contactPhone || "").replace(/[^\d]/g, "");
 
   const copyEmail = async () => {
     if (!settings.contactEmail) return;
@@ -37,6 +49,7 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
     e.preventDefault();
     setStatus("submitting");
     setFeedback("");
+    setDirectDelivered(false);
 
     try {
       const res = await fetch("/api/contact", {
@@ -50,7 +63,11 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
           website,
         }),
       });
-      const json = (await res.json()) as { error?: string; message?: string };
+      const json = (await res.json()) as {
+        error?: string;
+        message?: string;
+        delivered?: { email?: boolean; webhook?: boolean };
+      };
       if (!res.ok) {
         setStatus("error");
         setFeedback(json.error || "Could not send message.");
@@ -58,6 +75,13 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
       }
       setStatus("success");
       setFeedback(json.message || "Message received! We'll reply soon.");
+      setDirectDelivered(Boolean(json.delivered?.email || json.delivered?.webhook));
+      setLastSubmitted({
+        name: senderName,
+        email: senderEmail,
+        budget: budgetRange,
+        brief,
+      });
       setSenderName("");
       setSenderEmail("");
       setBudgetRange("");
@@ -68,8 +92,24 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
     }
   };
 
+  const whatsappFollowupUrl =
+    phoneDigits && lastSubmitted
+      ? `https://wa.me/${phoneDigits}?text=${encodeURIComponent(
+          `Hi! I'm ${lastSubmitted.name} (${lastSubmitted.email})${lastSubmitted.budget ? ` — ${lastSubmitted.budget}` : ""}.\n\n${lastSubmitted.brief}`
+        )}`
+      : "";
+
+  const mailtoFollowupUrl =
+    settings.contactEmail && lastSubmitted
+      ? `mailto:${settings.contactEmail}?subject=${encodeURIComponent(
+          `Project Inquiry from ${lastSubmitted.name}`
+        )}&body=${encodeURIComponent(
+          `From: ${lastSubmitted.name} (${lastSubmitted.email})\n${lastSubmitted.budget ? `Budget: ${lastSubmitted.budget}\n` : ""}\n${lastSubmitted.brief}`
+        )}`
+      : "";
+
   return (
-    <section id="contact" className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
+    <section id="contact" className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-14">
       <ScrollReveal>
         <div className="mb-8 border-b-2 border-[var(--border)] pb-4">
           <p className="font-mono text-xs font-bold uppercase tracking-[0.12em] text-[var(--primary)]">
@@ -88,8 +128,9 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
               Have a project or role in mind?
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-[var(--ink-muted)]">
-              Tell us what you’re shipping, your rough timeline, and how we can
-              help. Messages drop directly into our GM Console inbox.
+              Tell us what you’re shipping, your timeline, and how we can help.
+              Inquiries go to our GM Console inbox and (when configured) straight
+              to our email & mobile alerts.
             </p>
           </div>
 
@@ -123,11 +164,33 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
               </div>
             )}
 
+            {phoneDigits && (
+              <a
+                href={`https://wa.me/${phoneDigits}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hw-btn hw-btn-surface w-full py-2.5"
+              >
+                <MessageCircle className="h-4 w-4 text-[var(--status-open)]" aria-hidden="true" />
+                <span>WhatsApp · {settings.contactPhone}</span>
+              </a>
+            )}
+
+            {phoneDigits && (
+              <a
+                href={`tel:${settings.contactPhone.replace(/\s+/g, "")}`}
+                className="inline-flex w-full items-center justify-center gap-2 font-mono text-xs font-bold uppercase text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              >
+                <Phone className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Call {settings.contactPhone}</span>
+              </a>
+            )}
+
             {settings.bookingUrl && (
               <a
                 href={settings.bookingUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 className="hw-btn hw-btn-accent w-full py-2.5"
               >
                 <Calendar className="h-4 w-4" aria-hidden="true" />
@@ -143,7 +206,6 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
             onSubmit={handleSubmit}
             className="hw-card space-y-4 p-6 lg:col-span-7"
           >
-            {/* Hidden honeypot */}
             <input
               type="text"
               name="website"
@@ -214,10 +276,10 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
             </div>
 
             {feedback && (
-              <p
+              <div
                 id="contact-feedback"
                 role="status"
-                className="border-2 px-3 py-2 font-mono text-xs font-bold"
+                className="space-y-2 border-2 px-3.5 py-2.5 font-mono text-xs font-bold"
                 style={{
                   borderColor:
                     status === "success" ? "var(--status-open)" : "var(--status-booked)",
@@ -226,8 +288,32 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
                   color: "var(--ink)",
                 }}
               >
-                {feedback}
-              </p>
+                <p>{feedback}</p>
+                {status === "success" && !directDelivered && (whatsappFollowupUrl || mailtoFollowupUrl) && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {whatsappFollowupUrl && (
+                      <a
+                        href={whatsappFollowupUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hw-btn hw-btn-surface h-8 px-2.5 text-[10px]"
+                      >
+                        <MessageCircle className="h-3 w-3" />
+                        <span>Also ping on WhatsApp</span>
+                      </a>
+                    )}
+                    {mailtoFollowupUrl && (
+                      <a
+                        href={mailtoFollowupUrl}
+                        className="hw-btn hw-btn-surface h-8 px-2.5 text-[10px]"
+                      >
+                        <Mail className="h-3 w-3" />
+                        <span>Send via Email App</span>
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
 
             <button

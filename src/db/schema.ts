@@ -14,9 +14,25 @@ export type SocialLinks = {
   website?: string;
 };
 
+export type SectionToggles = {
+  party: boolean;
+  projects: boolean;
+  experience: boolean;
+  collaborators: boolean;
+  contact: boolean;
+};
+
 export type SkillItem = {
   name: string;
   level: number; // 1 to 100
+};
+
+export const DEFAULT_SECTION_TOGGLES: SectionToggles = {
+  party: true,
+  projects: true,
+  experience: true,
+  collaborators: true,
+  contact: true,
 };
 
 export const studioSettings = pgTable("studio_settings", {
@@ -28,9 +44,15 @@ export const studioSettings = pgTable("studio_settings", {
   availabilityStatus: text("availability_status").notNull().default("open"),
   availabilityLabel: text("availability_label").notNull().default("OPEN FOR PROJECTS"),
   contactEmail: text("contact_email").notNull().default(""),
+  contactPhone: text("contact_phone").notNull().default(""),
+  notificationWebhookUrl: text("notification_webhook_url").notNull().default(""),
   bookingUrl: text("booking_url").notNull().default(""),
   location: text("location").notNull().default(""),
   contactFormEnabled: boolean("contact_form_enabled").notNull().default(true),
+  sectionToggles: jsonb("section_toggles")
+    .$type<SectionToggles>()
+    .notNull()
+    .default(DEFAULT_SECTION_TOGGLES),
   socials: jsonb("socials").$type<SocialLinks>().notNull().default({}),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
@@ -63,6 +85,9 @@ export const projects = pgTable("projects", {
   thumbnailUrl: text("thumbnail_url").notNull().default(""),
   liveUrl: text("live_url").notNull().default(""),
   repoUrl: text("repo_url").notNull().default(""),
+  readmeUrl: text("readme_url").notNull().default(""),
+  architectureNotes: text("architecture_notes").notNull().default(""),
+  mermaidDiagram: text("mermaid_diagram").notNull().default(""),
   featured: boolean("featured").notNull().default(false),
   published: boolean("published").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),

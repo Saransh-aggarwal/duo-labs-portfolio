@@ -21,7 +21,7 @@ export default async function HomePage() {
         <HeroSection
           settings={settings}
           memberCount={members.length}
-          projectCount={projects.length}
+          projects={projects}
           visibility={visibility}
         />
         {visibility.sections.party && <PartySection members={members} />}

@@ -8,14 +8,20 @@ export async function POST(request: Request) {
     if (!passcode || !verifyPasscode(passcode)) {
       return NextResponse.json(
         { error: "Invalid studio passcode." },
-        { status: 401 }
+        { status: 401, headers: { "Cache-Control": "no-store" } }
       );
     }
 
     const token = await signSession("studio-admin", "passcode");
     await setSessionCookie(token);
-    return NextResponse.json({ ok: true });
+    return NextResponse.json(
+      { ok: true },
+      { headers: { "Cache-Control": "no-store" } }
+    );
   } catch {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
+    return NextResponse.json(
+      { error: "Invalid request." },
+      { status: 400, headers: { "Cache-Control": "no-store" } }
+    );
   }
 }

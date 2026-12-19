@@ -58,6 +58,7 @@ assert.equal(
 // 5. Empty contact settings hides Contact tab & section
 const noContact = clone();
 noContact.settings.contactEmail = "";
+noContact.settings.contactPhone = "";
 noContact.settings.bookingUrl = "";
 noContact.settings.contactFormEnabled = false;
 const noContactVis = computeVisibility(noContact);
@@ -67,4 +68,14 @@ assert.equal(
   false
 );
 
-console.log("PASS: All 5 visibility & hide-if-empty assertions succeeded.");
+// 6. Master section toggle OFF hides Projects & Allies even when published items exist
+const toggledOff = clone();
+toggledOff.settings.sectionToggles.projects = false;
+toggledOff.settings.sectionToggles.collaborators = false;
+const toggledVis = computeVisibility(toggledOff);
+assert.equal(toggledVis.sections.projects, false, "Toggled-off Projects must hide");
+assert.equal(toggledVis.sections.collaborators, false, "Toggled-off Allies must hide");
+assert.equal(toggledVis.toggles.projects, false);
+assert.equal(toggledVis.counts.projects.published, 3, "Published count stays intact");
+
+console.log("PASS: All 6 visibility, hide-if-empty & master-toggle assertions succeeded.");

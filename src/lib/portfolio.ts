@@ -30,6 +30,7 @@ export const getPublishedPortfolio = unstable_cache(
 export function revalidatePortfolio() {
   revalidateTag(PORTFOLIO_CACHE_TAG, "max");
   revalidatePath("/");
+  revalidatePath("/projects/[slug]", "page");
   revalidatePath("/admin");
   revalidatePath("/admin/studio");
   revalidatePath("/admin/team");

@@ -23,6 +23,14 @@ export const skillItemSchema = z.object({
   level: z.coerce.number().int().min(1).max(100),
 });
 
+export const sectionTogglesSchema = z.object({
+  party: z.boolean().default(true),
+  projects: z.boolean().default(true),
+  experience: z.boolean().default(true),
+  collaborators: z.boolean().default(true),
+  contact: z.boolean().default(true),
+});
+
 export const studioSettingsSchema = z.object({
   studioName: z.string().trim().min(1, "Studio name is required").max(40),
   tagline: z.string().trim().min(1, "Tagline is required").max(120),
@@ -37,9 +45,18 @@ export const studioSettingsSchema = z.object({
       message: "Enter a valid email or leave empty",
     })
     .default(""),
+  contactPhone: z.string().trim().max(32).default(""),
+  notificationWebhookUrl: optionalUrl,
   bookingUrl: optionalUrl,
   location: z.string().trim().max(60).default(""),
   contactFormEnabled: z.boolean().default(true),
+  sectionToggles: sectionTogglesSchema.default({
+    party: true,
+    projects: true,
+    experience: true,
+    collaborators: true,
+    contact: true,
+  }),
   socials: z
     .object({
       github: optionalUrl.optional(),
@@ -68,14 +85,17 @@ export const memberSchema = z.object({
 export const projectSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(80),
   slug: z.string().trim().max(90).default(""),
-  summary: z.string().trim().min(1, "Summary is required").max(220),
-  description: z.string().trim().max(2500).default(""),
+  summary: z.string().trim().min(1, "Summary is required").max(260),
+  description: z.string().trim().max(12000).default(""),
   category: z.string().trim().min(1).max(40).default("Web App"),
   contributor: z.enum(["CO-OP", "P1", "P2", "SOLO"]).default("CO-OP"),
-  techStack: z.array(z.string().trim().min(1).max(24)).max(12).default([]),
+  techStack: z.array(z.string().trim().min(1).max(32)).max(16).default([]),
   thumbnailUrl: optionalUrl,
   liveUrl: optionalUrl,
   repoUrl: optionalUrl,
+  readmeUrl: optionalUrl,
+  architectureNotes: z.string().trim().max(6000).default(""),
+  mermaidDiagram: z.string().trim().max(8000).default(""),
   featured: z.boolean().default(false),
   published: z.boolean().default(true),
   sortOrder: z.coerce.number().int().min(0).max(999).default(0),
@@ -107,13 +127,15 @@ export const contactMessageSchema = z.object({
   senderEmail: z.string().trim().email("Please enter a valid email").max(120),
   budgetRange: z.string().trim().max(60).default(""),
   brief: z.string().trim().min(10, "Please share at least a short project brief (10+ chars)").max(2000),
-  website: z.string().max(200).optional(), // honeypot
+  website: z.string().max(200).optional(),
 });
 
 export function slugify(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 64) || `project-${Date.now()}`;
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 64) || `project-${Date.now()}`
+  );
 }

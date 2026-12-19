@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Menu, ShieldCheck, X } from "lucide-react";
 import type { VisibilityManifest } from "@/lib/types";
 import { ThemeSwipeToggle } from "@/components/theme/ThemeSwipeToggle";
+import { StickyRobotMascot } from "@/components/motion/StickyRobotMascot";
 
 interface NavbarProps {
   studioName: string;
@@ -16,25 +17,17 @@ export function Navbar({ studioName, navItems }: NavbarProps) {
 
   return (
     <header className="sticky top-0 z-30 border-b-2 border-[var(--border)] bg-[var(--bg)]">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link
           href="/"
-          className="font-display-retro flex items-center gap-2 whitespace-nowrap text-xs font-bold tracking-tight text-[var(--ink)] sm:text-base"
+          className="font-display-retro flex items-center gap-2.5 whitespace-nowrap text-xs font-bold tracking-tight text-[var(--ink)] sm:text-base"
         >
-          <span
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center border-2 border-[var(--border)] bg-[var(--primary)] font-mono text-xs font-bold text-[var(--primary-ink)] shadow-[2px_2px_0_0_var(--shadow-color)]"
-            aria-hidden="true"
-          >
-            2P
-          </span>
+          <StickyRobotMascot />
           <span>{studioName}</span>
         </Link>
 
         {/* Desktop Dynamic Nav */}
-        <nav
-          aria-label="Primary"
-          className="hidden items-center gap-1 md:flex"
-        >
+        <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
           {navItems.map((item) => (
             <a
               key={item.key}
@@ -51,6 +44,7 @@ export function Navbar({ studioName, navItems }: NavbarProps) {
           <ThemeSwipeToggle />
           <Link
             href="/admin"
+            prefetch={false}
             id="nav-admin-link"
             title="GM Console (Admin)"
             className="hw-btn hw-btn-surface hidden h-9 px-3 text-xs sm:inline-flex"
@@ -88,6 +82,7 @@ export function Navbar({ studioName, navItems }: NavbarProps) {
             ))}
             <Link
               href="/admin"
+              prefetch={false}
               onClick={() => setOpen(false)}
               className="hw-btn hw-btn-primary mt-1 h-10 w-full"
             >

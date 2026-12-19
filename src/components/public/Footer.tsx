@@ -30,7 +30,11 @@ export function Footer({
               {item.label}
             </a>
           ))}
-          <Link href="/admin" className="text-[var(--primary)] hover:underline">
+          <Link
+            href="/admin"
+            prefetch={false}
+            className="text-[var(--primary)] hover:underline"
+          >
             Admin
           </Link>
         </div>

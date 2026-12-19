@@ -13,12 +13,22 @@ import type {
   Message,
   PortfolioData,
   Project,
+  SectionKey,
+  SectionToggles,
   StorageMode,
   StudioSettings,
 } from "./types";
 
 const globalForStore = globalThis as unknown as {
   __duoPortfolioMemory?: PortfolioData;
+};
+
+const DEFAULT_TOGGLES: SectionToggles = {
+  party: true,
+  projects: true,
+  experience: true,
+  collaborators: true,
+  contact: true,
 };
 
 function getJsonFilePath(): string {
@@ -32,16 +42,69 @@ function cloneDefault(): PortfolioData {
   return JSON.parse(JSON.stringify(DEFAULT_PORTFOLIO_DATA)) as PortfolioData;
 }
 
+function normalizeSettings(raw: Partial<StudioSettings> | undefined): StudioSettings {
+  const d = DEFAULT_PORTFOLIO_DATA.settings;
+  return {
+    ...d,
+    ...raw,
+    contactPhone: raw?.contactPhone ?? "",
+    notificationWebhookUrl: raw?.notificationWebhookUrl ?? "",
+    sectionToggles: {
+      ...DEFAULT_TOGGLES,
+      ...(raw?.sectionToggles ?? {}),
+    },
+    socials: {
+      ...d.socials,
+      ...(raw?.socials ?? {}),
+    },
+  };
+}
+
+function normalizeProject(raw: Partial<Project>): Project {
+  return {
+    id: raw.id || `proj-${crypto.randomUUID().slice(0, 8)}`,
+    title: raw.title || "Untitled Project",
+    slug: raw.slug || "untitled-project",
+    summary: raw.summary || "",
+    description: raw.description || "",
+    category: raw.category || "Web App",
+    contributor: (raw.contributor as ContributorTag) || "CO-OP",
+    techStack: Array.isArray(raw.techStack) ? raw.techStack : [],
+    thumbnailUrl: raw.thumbnailUrl || "",
+    liveUrl: raw.liveUrl || "",
+    repoUrl: raw.repoUrl || "",
+    readmeUrl: raw.readmeUrl || "",
+    architectureNotes: raw.architectureNotes || "",
+    mermaidDiagram: raw.mermaidDiagram || "",
+    featured: Boolean(raw.featured),
+    published: raw.published !== false,
+    sortOrder: typeof raw.sortOrder === "number" ? raw.sortOrder : 0,
+    updatedAt: raw.updatedAt || new Date().toISOString(),
+  };
+}
+
+function normalizeData(raw: Partial<PortfolioData>): PortfolioData {
+  const d = cloneDefault();
+  return {
+    settings: normalizeSettings(raw.settings),
+    members: Array.isArray(raw.members) ? raw.members : d.members,
+    projects: Array.isArray(raw.projects) ? raw.projects.map(normalizeProject) : d.projects,
+    experiences: Array.isArray(raw.experiences) ? raw.experiences : d.experiences,
+    collaborators: Array.isArray(raw.collaborators) ? raw.collaborators : d.collaborators,
+    messages: Array.isArray(raw.messages) ? raw.messages : [],
+  };
+}
+
 async function readJsonStore(): Promise<{ data: PortfolioData; mode: StorageMode }> {
   const filePath = getJsonFilePath();
   try {
     const raw = await fs.readFile(filePath, "utf8");
-    const parsed = JSON.parse(raw) as PortfolioData;
+    const parsed = normalizeData(JSON.parse(raw) as Partial<PortfolioData>);
     globalForStore.__duoPortfolioMemory = parsed;
     return { data: parsed, mode: "json-local" };
   } catch {
     if (globalForStore.__duoPortfolioMemory) {
-      return { data: globalForStore.__duoPortfolioMemory, mode: "memory" };
+      return { data: normalizeData(globalForStore.__duoPortfolioMemory), mode: "memory" };
     }
     const fresh = cloneDefault();
     globalForStore.__duoPortfolioMemory = fresh;
@@ -72,7 +135,7 @@ export function getStorageMode(): StorageMode {
 }
 
 function mapSettings(row: typeof schema.studioSettings.$inferSelect): StudioSettings {
-  return {
+  return normalizeSettings({
     id: row.id,
     studioName: row.studioName,
     tagline: row.tagline,
@@ -81,12 +144,15 @@ function mapSettings(row: typeof schema.studioSettings.$inferSelect): StudioSett
     availabilityStatus: (row.availabilityStatus as StudioSettings["availabilityStatus"]) ?? "open",
     availabilityLabel: row.availabilityLabel,
     contactEmail: row.contactEmail,
+    contactPhone: row.contactPhone,
+    notificationWebhookUrl: row.notificationWebhookUrl,
     bookingUrl: row.bookingUrl,
     location: row.location,
     contactFormEnabled: row.contactFormEnabled,
+    sectionToggles: row.sectionToggles ?? DEFAULT_TOGGLES,
     socials: row.socials ?? {},
     updatedAt: row.updatedAt.toISOString(),
-  };
+  });
 }
 
 function mapMember(row: typeof schema.members.$inferSelect): Member {
@@ -108,7 +174,7 @@ function mapMember(row: typeof schema.members.$inferSelect): Member {
 }
 
 function mapProject(row: typeof schema.projects.$inferSelect): Project {
-  return {
+  return normalizeProject({
     id: row.id,
     title: row.title,
     slug: row.slug,
@@ -120,11 +186,14 @@ function mapProject(row: typeof schema.projects.$inferSelect): Project {
     thumbnailUrl: row.thumbnailUrl,
     liveUrl: row.liveUrl,
     repoUrl: row.repoUrl,
+    readmeUrl: row.readmeUrl,
+    architectureNotes: row.architectureNotes,
+    mermaidDiagram: row.mermaidDiagram,
     featured: row.featured,
     published: row.published,
     sortOrder: row.sortOrder,
     updatedAt: row.updatedAt.toISOString(),
-  };
+  });
 }
 
 function mapExperience(row: typeof schema.experiences.$inferSelect): Experience {
@@ -181,9 +250,12 @@ async function seedPostgresIfEmpty() {
     availabilityStatus: d.settings.availabilityStatus,
     availabilityLabel: d.settings.availabilityLabel,
     contactEmail: d.settings.contactEmail,
+    contactPhone: d.settings.contactPhone,
+    notificationWebhookUrl: d.settings.notificationWebhookUrl,
     bookingUrl: d.settings.bookingUrl,
     location: d.settings.location,
     contactFormEnabled: d.settings.contactFormEnabled,
+    sectionToggles: d.settings.sectionToggles,
     socials: d.settings.socials,
   });
 
@@ -271,6 +343,29 @@ export const portfolioStore = {
     data.settings = updated;
     await writeJsonStore(data);
     return updated;
+  },
+
+  async toggleSectionVisibility(section: SectionKey, enabled: boolean): Promise<void> {
+    const current = await this.getAll();
+    const nextToggles: SectionToggles = {
+      ...DEFAULT_TOGGLES,
+      ...current.settings.sectionToggles,
+      [section]: enabled,
+    };
+    if (isPostgresConfigured()) {
+      await getDb()
+        .update(schema.studioSettings)
+        .set({ sectionToggles: nextToggles, updatedAt: new Date() })
+        .where(eq(schema.studioSettings.id, "default"));
+      return;
+    }
+    const { data } = await readJsonStore();
+    data.settings = {
+      ...data.settings,
+      sectionToggles: nextToggles,
+      updatedAt: new Date().toISOString(),
+    };
+    await writeJsonStore(data);
   },
 
   async upsertMember(input: Omit<Member, "id"> & { id?: string }): Promise<Member> {

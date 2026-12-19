@@ -7,14 +7,22 @@ export function ThemeSwipeToggle({ className = "" }: { className?: string }) {
   const { theme, isAnimating, toggleTheme } = useTheme();
   const isDark = theme === "dark";
 
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    toggleTheme({
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2,
+    });
+  };
+
   return (
     <button
       id="theme-swipe-toggle"
       type="button"
-      onClick={toggleTheme}
+      onClick={handleClick}
       disabled={isAnimating}
-      aria-label={isDark ? "Swipe to light mode" : "Swipe to dark mode"}
-      title={isDark ? "Swipe to Light Mode" : "Swipe to Dark Mode"}
+      aria-label={isDark ? "Expand light mode" : "Expand dark mode"}
+      title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
       className={`hw-btn hw-btn-surface h-9 px-3 text-xs ${className}`}
     >
       {isDark ? (

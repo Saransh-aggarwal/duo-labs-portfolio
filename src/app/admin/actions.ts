@@ -11,7 +11,17 @@ import {
   slugify,
   studioSettingsSchema,
 } from "@/lib/validators";
-import type { SkillItem } from "@/lib/types";
+import type { SectionKey, SkillItem } from "@/lib/types";
+
+export async function toggleSectionVisibilityAction(
+  section: SectionKey,
+  enabled: boolean
+) {
+  await requireAdmin();
+  await portfolioStore.toggleSectionVisibility(section, enabled);
+  revalidatePortfolio();
+  return { ok: true };
+}
 
 export async function saveStudioSettingsAction(formData: FormData) {
   await requireAdmin();
@@ -23,9 +33,18 @@ export async function saveStudioSettingsAction(formData: FormData) {
     availabilityStatus: formData.get("availabilityStatus") ?? "open",
     availabilityLabel: formData.get("availabilityLabel") ?? "OPEN FOR PROJECTS",
     contactEmail: formData.get("contactEmail") ?? "",
+    contactPhone: formData.get("contactPhone") ?? "",
+    notificationWebhookUrl: formData.get("notificationWebhookUrl") ?? "",
     bookingUrl: formData.get("bookingUrl") ?? "",
     location: formData.get("location") ?? "",
     contactFormEnabled: formData.get("contactFormEnabled") === "on",
+    sectionToggles: {
+      party: formData.get("toggleParty") === "on",
+      projects: formData.get("toggleProjects") === "on",
+      experience: formData.get("toggleExperience") === "on",
+      collaborators: formData.get("toggleCollaborators") === "on",
+      contact: formData.get("toggleContact") === "on",
+    },
     socials: {
       github: (formData.get("socialGithub") as string) ?? "",
       x: (formData.get("socialX") as string) ?? "",
@@ -122,6 +141,9 @@ export async function saveProjectAction(formData: FormData) {
     thumbnailUrl: formData.get("thumbnailUrl") ?? "",
     liveUrl: formData.get("liveUrl") ?? "",
     repoUrl: formData.get("repoUrl") ?? "",
+    readmeUrl: formData.get("readmeUrl") ?? "",
+    architectureNotes: formData.get("architectureNotes") ?? "",
+    mermaidDiagram: formData.get("mermaidDiagram") ?? "",
     featured: formData.get("featured") === "on",
     published: formData.get("published") === "on",
     sortOrder: formData.get("sortOrder") ?? 0,

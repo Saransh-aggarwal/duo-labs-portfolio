@@ -125,43 +125,105 @@ export function StudioManager({ settings }: { settings: StudioSettings }) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 border-t-2 border-[var(--border-subtle)] pt-5 sm:grid-cols-2">
-        <div>
-          <label htmlFor="contactEmail" className="hw-label">
-            Contact Email
-          </label>
-          <input
-            id="contactEmail"
-            name="contactEmail"
-            type="email"
-            defaultValue={settings.contactEmail}
-            placeholder="Leave empty to hide"
-            className="hw-input"
-          />
+      {/* Contact & Mobile Alert Delivery */}
+      <div className="space-y-4 border-t-2 border-[var(--border-subtle)] pt-5">
+        <p className="font-mono text-xs font-bold uppercase text-[var(--primary)]">
+          Contact & Instant Delivery
+        </p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="contactEmail" className="hw-label">
+              Contact Email (Resend recipient)
+            </label>
+            <input
+              id="contactEmail"
+              name="contactEmail"
+              type="email"
+              defaultValue={settings.contactEmail}
+              placeholder="you@domain.com"
+              className="hw-input"
+            />
+          </div>
+          <div>
+            <label htmlFor="contactPhone" className="hw-label">
+              Mobile / WhatsApp Number
+            </label>
+            <input
+              id="contactPhone"
+              name="contactPhone"
+              defaultValue={settings.contactPhone}
+              placeholder="+91 98765 43210"
+              className="hw-input"
+            />
+          </div>
         </div>
-        <div>
-          <label htmlFor="bookingUrl" className="hw-label">
-            Booking URL (Calendly / Cal.com)
-          </label>
-          <input
-            id="bookingUrl"
-            name="bookingUrl"
-            defaultValue={settings.bookingUrl}
-            placeholder="https://cal.com/..."
-            className="hw-input"
-          />
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="notificationWebhookUrl" className="hw-label">
+              Mobile Alert Webhook (e.g. ntfy.sh / Discord)
+            </label>
+            <input
+              id="notificationWebhookUrl"
+              name="notificationWebhookUrl"
+              defaultValue={settings.notificationWebhookUrl}
+              placeholder="https://ntfy.sh/your-private-topic"
+              className="hw-input"
+            />
+          </div>
+          <div>
+            <label htmlFor="bookingUrl" className="hw-label">
+              Booking URL (Calendly / Cal.com)
+            </label>
+            <input
+              id="bookingUrl"
+              name="bookingUrl"
+              defaultValue={settings.bookingUrl}
+              placeholder="https://cal.com/..."
+              className="hw-input"
+            />
+          </div>
         </div>
+
+        <label className="inline-flex cursor-pointer items-center gap-2 font-mono text-xs font-bold uppercase text-[var(--ink)]">
+          <input
+            type="checkbox"
+            name="contactFormEnabled"
+            defaultChecked={settings.contactFormEnabled}
+            className="h-4 w-4 accent-[var(--primary)]"
+          />
+          <span>Show public contact form</span>
+        </label>
       </div>
 
-      <label className="inline-flex cursor-pointer items-center gap-2 font-mono text-xs font-bold uppercase text-[var(--ink)]">
-        <input
-          type="checkbox"
-          name="contactFormEnabled"
-          defaultChecked={settings.contactFormEnabled}
-          className="h-4 w-4 accent-[var(--primary)]"
-        />
-        <span>Show public contact form</span>
-      </label>
+      {/* Master Section Toggles */}
+      <div className="space-y-3 border-t-2 border-[var(--border-subtle)] pt-5">
+        <p className="font-mono text-xs font-bold uppercase text-[var(--primary)]">
+          Master Section Toggles
+        </p>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {[
+            { name: "toggleParty", label: "Team Section", checked: settings.sectionToggles.party },
+            { name: "toggleProjects", label: "Projects Section", checked: settings.sectionToggles.projects },
+            { name: "toggleExperience", label: "Experience Section", checked: settings.sectionToggles.experience },
+            { name: "toggleCollaborators", label: "Allies Section", checked: settings.sectionToggles.collaborators },
+            { name: "toggleContact", label: "Contact Section", checked: settings.sectionToggles.contact },
+          ].map((item) => (
+            <label
+              key={item.name}
+              className="hw-well inline-flex cursor-pointer items-center gap-2 px-3 py-2 font-mono text-xs font-bold uppercase text-[var(--ink)]"
+            >
+              <input
+                type="checkbox"
+                name={item.name}
+                defaultChecked={item.checked}
+                className="h-4 w-4 accent-[var(--primary)]"
+              />
+              <span>{item.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
 
       {message && (
         <p
