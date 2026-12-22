@@ -47,6 +47,24 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const trimmedName = senderName.trim();
+    const trimmedEmail = senderEmail.trim();
+    const trimmedBrief = brief.trim();
+
+    if (trimmedName.length < 2) {
+      setStatus("error");
+      setFeedback("Please enter your name (at least 2 characters).");
+      return;
+    }
+
+    if (trimmedBrief.length < 10) {
+      setStatus("error");
+      setFeedback(
+        `Please share at least a short project brief (minimum 10 characters — ${trimmedBrief.length}/10).`
+      );
+      return;
+    }
+
     setStatus("submitting");
     setFeedback("");
     setDirectDelivered(false);
@@ -56,10 +74,10 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          senderName,
-          senderEmail,
-          budgetRange,
-          brief,
+          senderName: trimmedName,
+          senderEmail: trimmedEmail,
+          budgetRange: budgetRange.trim(),
+          brief: trimmedBrief,
           website,
         }),
       });
@@ -74,7 +92,7 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
         return;
       }
       setStatus("success");
-      setFeedback(json.message || "Message received! We'll reply soon.");
+      setFeedback(json.message || "Message delivered. We will reply soon!");
       setDirectDelivered(Boolean(json.delivered?.email || json.delivered?.webhook));
       setLastSubmitted({
         name: senderName,
@@ -225,6 +243,8 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
                 <input
                   id="contact-name"
                   required
+                  minLength={2}
+                  maxLength={80}
                   value={senderName}
                   onChange={(e) => setSenderName(e.target.value)}
                   placeholder="Alex Doe"
@@ -239,6 +259,7 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
                   id="contact-email"
                   type="email"
                   required
+                  maxLength={120}
                   value={senderEmail}
                   onChange={(e) => setSenderEmail(e.target.value)}
                   placeholder="alex@company.com"
@@ -253,6 +274,7 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
               </label>
               <input
                 id="contact-budget"
+                maxLength={60}
                 value={budgetRange}
                 onChange={(e) => setBudgetRange(e.target.value)}
                 placeholder="e.g. $2k–$5k · 3-week MVP · Full-time role"
@@ -261,16 +283,33 @@ export function ContactSection({ settings }: { settings: StudioSettings }) {
             </div>
 
             <div>
-              <label htmlFor="contact-brief" className="hw-label">
-                Project Brief *
-              </label>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label htmlFor="contact-brief" className="hw-label mb-0">
+                  Project Brief *
+                </label>
+                <span
+                  className="tabular font-mono text-[10px] font-bold uppercase"
+                  style={{
+                    color:
+                      brief.trim().length >= 10
+                        ? "var(--status-open)"
+                        : "var(--ink-muted)",
+                  }}
+                >
+                  {brief.trim().length >= 10
+                    ? `${brief.trim().length} / 2000`
+                    : `${brief.trim().length} / 10 min`}
+                </span>
+              </div>
               <textarea
                 id="contact-brief"
                 required
+                minLength={10}
+                maxLength={2000}
                 rows={4}
                 value={brief}
                 onChange={(e) => setBrief(e.target.value)}
-                placeholder="Share a quick overview of what you'd like to build..."
+                placeholder="Share a quick overview of what you'd like to build (at least 10 characters)..."
                 className="hw-input resize-y"
               />
             </div>

@@ -134,18 +134,9 @@ export async function POST(request: Request) {
       }),
     ]);
 
-    const channels = ["GM Console inbox"];
-    if (gmailResult.sent) {
-      channels.push(
-        `${gmailResult.recipientCount} Gmail ${gmailResult.recipientCount === 1 ? "alert" : "alerts"}`
-      );
-    }
-    if (emailSent) channels.push("email");
-    if (webhookSent) channels.push("mobile alert");
-
     return NextResponse.json({
       ok: true,
-      message: `Message delivered to ${channels.join(" + ")}. We'll reply soon!`,
+      message: "Message delivered. We will reply soon!",
       delivered: {
         inbox: true,
         gmail: gmailResult.sent,
