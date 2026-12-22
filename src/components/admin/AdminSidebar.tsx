@@ -79,6 +79,13 @@ export function AdminSidebar({ studioName, visibility, userLabel }: AdminSidebar
           : null,
       dimmed: false,
     },
+    {
+      href: "/admin/notifications",
+      label: "Gmail & Alerts",
+      icon: Bell,
+      badge: null,
+      dimmed: false,
+    },
   ];
 
   const handleLogout = async () => {
