@@ -34,7 +34,7 @@ export const sectionTogglesSchema = z.object({
 export const studioSettingsSchema = z.object({
   studioName: z.string().trim().min(1, "Studio name is required").max(40),
   tagline: z.string().trim().min(1, "Tagline is required").max(120),
-  heroSubtitle: z.string().trim().min(1, "Subtitle is required").max(260),
+  heroSubtitle: z.string().trim().min(1, "Subtitle is required").max(1000),
   studioNote: z.string().trim().max(400).default(""),
   availabilityStatus: z.enum(["open", "limited", "booked"]).default("open"),
   availabilityLabel: z.string().trim().min(1).max(40).default("OPEN FOR PROJECTS"),
@@ -85,7 +85,7 @@ export const memberSchema = z.object({
 export const projectSchema = z.object({
   title: z.string().trim().min(1, "Title is required").max(80),
   slug: z.string().trim().max(90).default(""),
-  summary: z.string().trim().min(1, "Summary is required").max(260),
+  summary: z.string().trim().min(1, "Summary is required").max(1000),
   description: z.string().trim().max(12000).default(""),
   category: z.string().trim().min(1).max(40).default("Web App"),
   contributor: z.enum(["CO-OP", "P1", "P2", "SOLO"]).default("CO-OP"),
