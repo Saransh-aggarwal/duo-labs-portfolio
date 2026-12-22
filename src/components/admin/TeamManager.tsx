@@ -176,6 +176,35 @@ export function TeamManager({ members }: { members: Member[] }) {
             />
           </div>
 
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="m-email" className="hw-label">
+                Email (Optional)
+              </label>
+              <input
+                id="m-email"
+                name="email"
+                type="email"
+                defaultValue={editing?.email ?? ""}
+                placeholder="name@domain.com"
+                className="hw-input"
+              />
+            </div>
+            <div>
+              <label htmlFor="m-phone" className="hw-label">
+                Phone / WhatsApp (Optional)
+              </label>
+              <input
+                id="m-phone"
+                name="phone"
+                type="tel"
+                defaultValue={editing?.phone ?? ""}
+                placeholder="+91 98765 43210"
+                className="hw-input"
+              />
+            </div>
+          </div>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div>
               <label htmlFor="m-gh" className="hw-label">
@@ -265,6 +294,8 @@ export function TeamManager({ members }: { members: Member[] }) {
                 </div>
                 <p className="font-mono text-xs text-[var(--ink-muted)]">
                   {member.role}
+                  {member.email ? ` · ${member.email}` : ""}
+                  {member.phone ? ` · ${member.phone}` : ""}
                 </p>
               </div>
               <div className="flex items-center gap-2">

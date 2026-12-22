@@ -90,6 +90,8 @@ export async function saveMemberAction(formData: FormData) {
     bio: formData.get("bio") ?? "",
     avatarUrl: formData.get("avatarUrl") ?? "",
     skills,
+    email: formData.get("email") ?? "",
+    phone: formData.get("phone") ?? "",
     githubUrl: formData.get("githubUrl") ?? "",
     linkedinUrl: formData.get("linkedinUrl") ?? "",
     websiteUrl: formData.get("websiteUrl") ?? "",

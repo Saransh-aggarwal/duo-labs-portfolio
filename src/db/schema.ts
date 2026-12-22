@@ -66,6 +66,8 @@ export const members = pgTable("members", {
   bio: text("bio").notNull().default(""),
   avatarUrl: text("avatar_url").notNull().default(""),
   skills: jsonb("skills").$type<SkillItem[]>().notNull().default([]),
+  email: text("email").notNull().default(""),
+  phone: text("phone").notNull().default(""),
   githubUrl: text("github_url").notNull().default(""),
   linkedinUrl: text("linkedin_url").notNull().default(""),
   websiteUrl: text("website_url").notNull().default(""),

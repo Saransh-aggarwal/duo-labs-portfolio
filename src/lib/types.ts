@@ -50,6 +50,8 @@ export interface Member {
   bio: string;
   avatarUrl: string;
   skills: SkillItem[];
+  email: string;
+  phone: string;
   githubUrl: string;
   linkedinUrl: string;
   websiteUrl: string;

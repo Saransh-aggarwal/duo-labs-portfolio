@@ -84,11 +84,31 @@ function normalizeProject(raw: Partial<Project>): Project {
   };
 }
 
+function normalizeMember(raw: Partial<Member>): Member {
+  return {
+    id: raw.id || `member-${crypto.randomUUID().slice(0, 8)}`,
+    slotLabel: raw.slotLabel || "P1",
+    name: raw.name || "Builder",
+    role: raw.role || "",
+    specialty: raw.specialty || "",
+    bio: raw.bio || "",
+    avatarUrl: raw.avatarUrl || "",
+    skills: Array.isArray(raw.skills) ? raw.skills : [],
+    email: raw.email || "",
+    phone: raw.phone || "",
+    githubUrl: raw.githubUrl || "",
+    linkedinUrl: raw.linkedinUrl || "",
+    websiteUrl: raw.websiteUrl || "",
+    published: raw.published !== false,
+    sortOrder: typeof raw.sortOrder === "number" ? raw.sortOrder : 0,
+  };
+}
+
 function normalizeData(raw: Partial<PortfolioData>): PortfolioData {
   const d = cloneDefault();
   return {
     settings: normalizeSettings(raw.settings),
-    members: Array.isArray(raw.members) ? raw.members : d.members,
+    members: Array.isArray(raw.members) ? raw.members.map(normalizeMember) : d.members,
     projects: Array.isArray(raw.projects) ? raw.projects.map(normalizeProject) : d.projects,
     experiences: Array.isArray(raw.experiences) ? raw.experiences : d.experiences,
     collaborators: Array.isArray(raw.collaborators) ? raw.collaborators : d.collaborators,
@@ -157,7 +177,7 @@ function mapSettings(row: typeof schema.studioSettings.$inferSelect): StudioSett
 }
 
 function mapMember(row: typeof schema.members.$inferSelect): Member {
-  return {
+  return normalizeMember({
     id: row.id,
     slotLabel: row.slotLabel,
     name: row.name,
@@ -166,12 +186,14 @@ function mapMember(row: typeof schema.members.$inferSelect): Member {
     bio: row.bio,
     avatarUrl: row.avatarUrl,
     skills: row.skills ?? [],
+    email: row.email,
+    phone: row.phone,
     githubUrl: row.githubUrl,
     linkedinUrl: row.linkedinUrl,
     websiteUrl: row.websiteUrl,
     published: row.published,
     sortOrder: row.sortOrder,
-  };
+  });
 }
 
 function mapProject(row: typeof schema.projects.$inferSelect): Project {
@@ -276,6 +298,8 @@ async function ensurePostgresTables() {
         bio text NOT NULL DEFAULT '',
         avatar_url text NOT NULL DEFAULT '',
         skills jsonb NOT NULL DEFAULT '[]'::jsonb,
+        email text NOT NULL DEFAULT '',
+        phone text NOT NULL DEFAULT '',
         github_url text NOT NULL DEFAULT '',
         linkedin_url text NOT NULL DEFAULT '',
         website_url text NOT NULL DEFAULT '',
@@ -283,6 +307,8 @@ async function ensurePostgresTables() {
         sort_order integer NOT NULL DEFAULT 0
       )
     `;
+    await sql`ALTER TABLE members ADD COLUMN IF NOT EXISTS email text NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE members ADD COLUMN IF NOT EXISTS phone text NOT NULL DEFAULT ''`;
 
     await sql`
       CREATE TABLE IF NOT EXISTS projects (

@@ -1,4 +1,4 @@
-import { Code2, ExternalLink, Globe } from "lucide-react";
+import { Code2, ExternalLink, Globe, Mail, Phone } from "lucide-react";
 import type { Member } from "@/lib/types";
 import { ScrollReveal } from "@/components/motion/ScrollReveal";
 
@@ -126,40 +126,77 @@ export function PartySection({ members }: { members: Member[] }) {
                 )}
               </div>
 
-              {(member.githubUrl || member.linkedinUrl || member.websiteUrl) && (
-                <div className="mt-6 flex flex-wrap gap-2 border-t-2 border-[var(--border-subtle)] pt-4">
-                  {member.githubUrl && (
-                    <a
-                      href={member.githubUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hw-btn hw-btn-surface px-3 py-1.5 text-[11px]"
-                    >
-                      <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>GitHub</span>
-                    </a>
+              {(member.email ||
+                member.phone ||
+                member.githubUrl ||
+                member.linkedinUrl ||
+                member.websiteUrl) && (
+                <div className="mt-6 space-y-3 border-t-2 border-[var(--border-subtle)] pt-4">
+                  {(member.email || member.phone) && (
+                    <div className="space-y-1.5 font-mono text-xs">
+                      {member.email && (
+                        <a
+                          href={`mailto:${member.email}`}
+                          className="flex items-center gap-2 text-[var(--ink)] hover:text-[var(--primary)] hover:underline"
+                        >
+                          <Mail
+                            className="h-3.5 w-3.5 shrink-0 text-[var(--primary)]"
+                            aria-hidden="true"
+                          />
+                          <span className="truncate">{member.email}</span>
+                        </a>
+                      )}
+                      {member.phone && (
+                        <a
+                          href={`tel:${member.phone.replace(/\s+/g, "")}`}
+                          className="flex items-center gap-2 text-[var(--ink)] hover:text-[var(--primary)] hover:underline"
+                        >
+                          <Phone
+                            className="h-3.5 w-3.5 shrink-0 text-[var(--status-open)]"
+                            aria-hidden="true"
+                          />
+                          <span className="tabular">{member.phone}</span>
+                        </a>
+                      )}
+                    </div>
                   )}
-                  {member.linkedinUrl && (
-                    <a
-                      href={member.linkedinUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hw-btn hw-btn-surface px-3 py-1.5 text-[11px]"
-                    >
-                      <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>LinkedIn</span>
-                    </a>
-                  )}
-                  {member.websiteUrl && (
-                    <a
-                      href={member.websiteUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="hw-btn hw-btn-surface px-3 py-1.5 text-[11px]"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Site</span>
-                    </a>
+
+                  {(member.githubUrl || member.linkedinUrl || member.websiteUrl) && (
+                    <div className="flex flex-wrap gap-2">
+                      {member.githubUrl && (
+                        <a
+                          href={member.githubUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="hw-btn hw-btn-surface px-3 py-1.5 text-[11px]"
+                        >
+                          <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>GitHub</span>
+                        </a>
+                      )}
+                      {member.linkedinUrl && (
+                        <a
+                          href={member.linkedinUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="hw-btn hw-btn-surface px-3 py-1.5 text-[11px]"
+                        >
+                          <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>LinkedIn</span>
+                        </a>
+                      )}
+                      {member.websiteUrl && (
+                        <a
+                          href={member.websiteUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="hw-btn hw-btn-surface px-3 py-1.5 text-[11px]"
+                        >
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>Site</span>
+                        </a>
+                      )}
+                    </div>
                   )}
                 </div>
               )}

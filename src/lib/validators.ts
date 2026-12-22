@@ -75,6 +75,14 @@ export const memberSchema = z.object({
   bio: z.string().trim().max(400).default(""),
   avatarUrl: optionalUrl,
   skills: z.array(skillItemSchema).max(10).default([]),
+  email: z
+    .string()
+    .trim()
+    .refine((v) => !v || z.string().email().safeParse(v).success, {
+      message: "Enter a valid email or leave empty",
+    })
+    .default(""),
+  phone: z.string().trim().max(32).default(""),
   githubUrl: optionalUrl,
   linkedinUrl: optionalUrl,
   websiteUrl: optionalUrl,
