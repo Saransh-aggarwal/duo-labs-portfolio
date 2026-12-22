@@ -1,7 +1,6 @@
 import { cookies } from "next/headers";
 
 export const SESSION_COOKIE_NAME = "duo_admin_session";
-export const DEMO_ADMIN_PASSCODE = "coop-admin-2026";
 const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 export interface AdminSession {
@@ -10,20 +9,22 @@ export interface AdminSession {
   exp: number;
 }
 
-function getSessionSecret(): string {
-  return (
-    process.env.SESSION_SECRET ||
-    process.env.ADMIN_PASSWORD ||
-    "duo-labs-local-dev-secret-change-in-production"
-  );
+function getSessionSecret() {
+  const secret = process.env.SESSION_SECRET?.trim();
+  return secret && secret !== "change-me-to-a-long-random-string" ? secret : null;
+}
+
+export function isPasswordConfigured(): boolean {
+  return Boolean(getSessionSecret() && process.env.ADMIN_PASSWORD?.trim());
 }
 
 export function isGitHubOAuthConfigured(): boolean {
-  return Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET);
-}
-
-export function isDemoModeAuth(): boolean {
-  return !isGitHubOAuthConfigured() && !process.env.ADMIN_PASSWORD;
+  return Boolean(
+    getSessionSecret() &&
+    process.env.GITHUB_CLIENT_ID &&
+    process.env.GITHUB_CLIENT_SECRET &&
+    getAdminAllowlist().length
+  );
 }
 
 export function getAdminAllowlist(): string[] {
@@ -35,14 +36,7 @@ export function getAdminAllowlist(): string[] {
 }
 
 export function verifyPasscode(candidate: string): boolean {
-  const configured = process.env.ADMIN_PASSWORD;
-  if (configured) {
-    return candidate === configured;
-  }
-  if (!isGitHubOAuthConfigured()) {
-    return candidate === DEMO_ADMIN_PASSCODE;
-  }
-  return false;
+  return isPasswordConfigured() && candidate === process.env.ADMIN_PASSWORD;
 }
 
 async function getHmacKey(secret: string): Promise<CryptoKey> {
@@ -86,7 +80,9 @@ export async function signSession(
   };
   const enc = new TextEncoder();
   const payloadB64 = toBase64Url(enc.encode(JSON.stringify(payload)));
-  const key = await getHmacKey(getSessionSecret());
+  const secret = getSessionSecret();
+  if (!secret) throw new Error("Missing session secret");
+  const key = await getHmacKey(secret);
   const sigBuf = await crypto.subtle.sign("HMAC", key, enc.encode(payloadB64));
   const sigB64 = toBase64Url(new Uint8Array(sigBuf));
   return `${payloadB64}.${sigB64}`;
@@ -95,13 +91,14 @@ export async function signSession(
 export async function verifySessionToken(
   token: string | undefined | null
 ): Promise<AdminSession | null> {
-  if (!token) return null;
+  const secret = getSessionSecret();
+  if (!token || !secret) return null;
   const parts = token.split(".");
   if (parts.length !== 2) return null;
   const [payloadB64, sigB64] = parts;
   try {
     const enc = new TextEncoder();
-    const key = await getHmacKey(getSessionSecret());
+    const key = await getHmacKey(secret);
     const sigBytes = fromBase64Url(sigB64);
     const valid = await crypto.subtle.verify(
       "HMAC",
@@ -112,7 +109,9 @@ export async function verifySessionToken(
     if (!valid) return null;
     const dec = new TextDecoder();
     const parsed = JSON.parse(dec.decode(fromBase64Url(payloadB64))) as AdminSession;
-    if (!parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) return null;
+    if (!Number.isFinite(parsed.exp) || parsed.exp <= Math.floor(Date.now() / 1000)) return null;
+    if (parsed.method === "passcode") return isPasswordConfigured() ? parsed : null;
+    if (parsed.method !== "github" || !isGitHubOAuthConfigured()) return null;
     return parsed;
   } catch {
     return null;

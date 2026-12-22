@@ -1,10 +1,12 @@
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
+import { requireAdmin } from "./auth";
 import { portfolioStore, getStorageMode } from "./store";
 import { computeVisibility } from "./visibility";
 
 export const PORTFOLIO_CACHE_TAG = "portfolio";
 
 export const getAdminPortfolio = async () => {
+  await requireAdmin();
   const data = await portfolioStore.getAll();
   const visibility = computeVisibility(data);
   return { data, visibility, storageMode: getStorageMode() };

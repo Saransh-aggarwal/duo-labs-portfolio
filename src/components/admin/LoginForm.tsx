@@ -5,7 +5,7 @@ import { Eye, EyeOff, Lock } from "lucide-react";
 
 interface LoginFormProps {
   githubEnabled: boolean;
-  demoPasscodeHint: string | null;
+  passwordEnabled: boolean;
   errorParam?: string;
   nextPath: string;
 }
@@ -20,7 +20,7 @@ const errorMessages: Record<string, string> = {
 
 export function LoginForm({
   githubEnabled,
-  demoPasscodeHint,
+  passwordEnabled,
   errorParam,
   nextPath,
 }: LoginFormProps) {
@@ -86,71 +86,55 @@ export function LoginForm({
         </div>
       )}
 
-      {demoPasscodeHint && (
-        <div className="hw-well mb-4 space-y-2 p-3 font-mono text-xs text-[var(--ink)]">
-          <p className="font-bold uppercase text-[var(--primary)]">
-            Zero-Config Demo Mode
-          </p>
-          <p className="text-[var(--ink-muted)]">
-            Set <code className="text-[var(--ink)]">ADMIN_PASSWORD</code> in Vercel
-            before going public. Current demo passcode:
-          </p>
-          <div className="flex items-center justify-between gap-2 pt-1">
-            <code className="font-bold text-[var(--ink)]">{demoPasscodeHint}</code>
-            <button
-              type="button"
-              id="fill-demo-passcode"
-              onClick={() => setPasscode(demoPasscodeHint)}
-              className="hw-btn hw-btn-surface h-7 px-2.5 text-[10px]"
-            >
-              Fill Passcode
-            </button>
-          </div>
-        </div>
+      {!passwordEnabled && !githubEnabled && (
+        <p role="status">Admin sign-in is currently unavailable.</p>
       )}
 
-      <form id="admin-login-form" onSubmit={handleSubmit} className="space-y-4">
-        <div>
-          <label htmlFor="admin-passcode" className="hw-label">
-            Studio Passcode
-          </label>
-          <div className="relative flex items-center">
-            <input
-              id="admin-passcode"
-              type={showPasscode ? "text" : "password"}
-              required
-              value={passcode}
-              onChange={(e) => setPasscode(e.target.value)}
-              placeholder="Enter studio passcode"
-              className="hw-input pr-11"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPasscode((v) => !v)}
-              aria-label={showPasscode ? "Hide passcode" : "Show passcode"}
-              className="absolute right-2.5 text-[var(--ink-muted)] hover:text-[var(--ink)]"
-            >
-              {showPasscode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
+      {error && (
+        <p role="alert" className="border-2 border-[var(--status-booked)] px-3 py-2 font-mono text-xs font-bold text-[var(--ink)]">
+          {error}
+        </p>
+      )}
+
+      {passwordEnabled && (
+        <form id="admin-login-form" onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="admin-passcode" className="hw-label">
+              Admin password
+            </label>
+            <div className="relative flex items-center">
+              <input
+                id="admin-passcode"
+                type={showPasscode ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                value={passcode}
+                onChange={(e) => setPasscode(e.target.value)}
+                placeholder="Enter admin password"
+                className="hw-input pr-11"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPasscode((v) => !v)}
+                aria-label={showPasscode ? "Hide passcode" : "Show passcode"}
+                className="absolute right-2.5 text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              >
+                {showPasscode ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
-        </div>
 
-        {error && (
-          <p className="border-2 border-[var(--status-booked)] px-3 py-2 font-mono text-xs font-bold text-[var(--ink)]">
-            {error}
-          </p>
-        )}
-
-        <button
-          id="admin-login-submit"
-          type="submit"
-          disabled={loading}
-          className="hw-btn hw-btn-accent w-full py-3"
-        >
-          <Lock className="h-4 w-4" aria-hidden="true" />
-          <span>{loading ? "Signing in..." : "Enter GM Console"}</span>
-        </button>
-      </form>
+          <button
+            id="admin-login-submit"
+            type="submit"
+            disabled={loading}
+            className="hw-btn hw-btn-accent w-full py-3"
+          >
+            <Lock className="h-4 w-4" aria-hidden="true" />
+            <span>{loading ? "Signing in..." : "Enter GM Console"}</span>
+          </button>
+        </form>
+      )}
     </div>
   );
 }

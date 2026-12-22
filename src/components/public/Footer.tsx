@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { StudioSettings, VisibilityManifest } from "@/lib/types";
 
 export function Footer({
@@ -30,13 +29,6 @@ export function Footer({
               {item.label}
             </a>
           ))}
-          <Link
-            href="/admin"
-            prefetch={false}
-            className="text-[var(--primary)] hover:underline"
-          >
-            Admin
-          </Link>
         </div>
       </div>
     </footer>

@@ -1,8 +1,9 @@
+import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import {
-  DEMO_ADMIN_PASSCODE,
-  isDemoModeAuth,
+  getAdminSession,
+  isPasswordConfigured,
   isGitHubOAuthConfigured,
 } from "@/lib/auth";
 import { LoginForm } from "@/components/admin/LoginForm";
@@ -14,7 +15,7 @@ export default async function AdminLoginPage({
 }) {
   const params = await searchParams;
   const githubEnabled = isGitHubOAuthConfigured();
-  const demoMode = isDemoModeAuth();
+  if (await getAdminSession()) redirect("/admin");
 
   return (
     <main className="mx-auto flex min-h-screen max-w-lg flex-col items-center justify-center px-4 py-12">
@@ -29,7 +30,7 @@ export default async function AdminLoginPage({
       </div>
       <LoginForm
         githubEnabled={githubEnabled}
-        demoPasscodeHint={demoMode ? DEMO_ADMIN_PASSCODE : null}
+        passwordEnabled={isPasswordConfigured()}
         errorParam={params.error}
         nextPath={params.next || "/admin"}
       />

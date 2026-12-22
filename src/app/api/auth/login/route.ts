@@ -4,7 +4,7 @@ import { setSessionCookie, signSession, verifyPasscode } from "@/lib/auth";
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as { passcode?: string };
-    const passcode = (body.passcode ?? "").trim();
+    const passcode = typeof body?.passcode === "string" ? body.passcode : "";
     if (!passcode || !verifyPasscode(passcode)) {
       return NextResponse.json(
         { error: "Invalid studio passcode." },

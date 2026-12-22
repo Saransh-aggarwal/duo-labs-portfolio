@@ -40,7 +40,7 @@ Choose one or both options in **Vercel → Settings → Environment Variables**:
 
 ### Option B — Studio Passcode
 - Set `ADMIN_PASSWORD=<strong-passcode>` and `SESSION_SECRET=<random-32-char-string>`.
-- Once `ADMIN_PASSWORD` is set, the demo passcode (`coop-admin-2026`) is completely disabled.
+- There is no default passcode. Without a session secret and a configured login method the dashboard stays locked.
 
 ## 5. Custom Domain & Verification
 

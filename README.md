@@ -54,7 +54,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) to view the portfolio, and [http://localhost:3000/admin](http://localhost:3000/admin) to open the GM Console.
 
-> **Demo Admin Passcode** (active only when `ADMIN_PASSWORD` and GitHub OAuth are unset): `coop-admin-2026`
+For admin access, set `ADMIN_PASSWORD` and a separate random `SESSION_SECRET` in `.env.local` and restart the server. Configure deployment variables separately. There is no default login.
 
 ### Verification Commands
 
@@ -75,11 +75,11 @@ Copy `.env.example` to `.env.local` for production configuration:
 | :--- | :--- | :--- |
 | `DATABASE_URL` | Optional | Neon/Postgres connection string (enables Postgres + Drizzle mode) |
 | `BLOB_READ_WRITE_TOKEN` | Optional | Vercel Blob token for cloud image uploads |
-| `ADMIN_PASSWORD` | Recommended | Custom passcode for `/admin/login` (disables demo passcode) |
-| `SESSION_SECRET` | Recommended | Secret for signing HMAC-SHA256 admin session cookies |
+| `ADMIN_PASSWORD` | Required unless using GitHub OAuth | Custom passcode for `/admin/login` |
+| `SESSION_SECRET` | Required for admin access | Secret for signing HMAC-SHA256 admin session cookies |
 | `GITHUB_CLIENT_ID` | Optional | Enables GitHub OAuth login for `/admin` |
 | `GITHUB_CLIENT_SECRET` | Optional | GitHub OAuth app secret |
-| `ADMIN_GITHUB_ALLOWLIST` | Optional | Comma-separated GitHub usernames/emails allowed into `/admin` |
+| `ADMIN_GITHUB_ALLOWLIST` | Required for GitHub OAuth | Comma-separated GitHub usernames/emails allowed into `/admin` |
 
 ---
 

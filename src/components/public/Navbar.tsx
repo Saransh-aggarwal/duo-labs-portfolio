@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Menu, ShieldCheck, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import type { VisibilityManifest } from "@/lib/types";
 import { ThemeSwipeToggle } from "@/components/theme/ThemeSwipeToggle";
 import { StickyRobotMascot } from "@/components/motion/StickyRobotMascot";
@@ -42,16 +42,6 @@ export function Navbar({ studioName, navItems }: NavbarProps) {
 
         <div className="flex items-center gap-2">
           <ThemeSwipeToggle />
-          <Link
-            href="/admin"
-            prefetch={false}
-            id="nav-admin-link"
-            title="GM Console (Admin)"
-            className="hw-btn hw-btn-surface hidden h-9 px-3 text-xs sm:inline-flex"
-          >
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>ADMIN</span>
-          </Link>
           <button
             type="button"
             id="mobile-menu-toggle"
@@ -80,15 +70,6 @@ export function Navbar({ studioName, navItems }: NavbarProps) {
                 {item.label}
               </a>
             ))}
-            <Link
-              href="/admin"
-              prefetch={false}
-              onClick={() => setOpen(false)}
-              className="hw-btn hw-btn-primary mt-1 h-10 w-full"
-            >
-              <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-              <span>GM Console (Admin)</span>
-            </Link>
           </nav>
         </div>
       )}
