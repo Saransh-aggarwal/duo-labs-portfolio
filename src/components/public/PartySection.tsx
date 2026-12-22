@@ -21,7 +21,7 @@ export function PartySection({ members }: { members: Member[] }) {
               {members.length === 1 ? "SOLO BUILDER" : "THE COLLECTIVE"}
             </p>
             <h2 className="font-display-retro mt-2 text-2xl font-bold text-[var(--ink)] sm:text-3xl">
-              {members.length === 1 ? "Meet The Builder" : "Select Your Team"}
+              {members.length === 1 ? "Meet The Builder" : "Our Team Members"}
             </h2>
           </div>
           <span className="hw-well tabular px-3 py-1 font-mono text-xs font-bold text-[var(--ink-muted)]">

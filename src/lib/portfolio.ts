@@ -14,8 +14,16 @@ export const getPublishedPortfolio = unstable_cache(
   async () => {
     const data = await portfolioStore.getAll();
     const visibility = computeVisibility(data);
+    // Strip private notification secrets before exposing settings to public pages
+    const publicSettings = {
+      ...data.settings,
+      notificationWebhookUrl: "",
+      gmailUser: "",
+      gmailAppPasswordEnc: "",
+      notificationEmails: [],
+    };
     return {
-      settings: data.settings,
+      settings: publicSettings,
       members: data.members.filter((m) => m.published),
       projects: data.projects.filter((p) => p.published),
       experiences: data.experiences.filter((e) => e.published),
@@ -37,5 +45,6 @@ export function revalidatePortfolio() {
   revalidatePath("/admin/projects");
   revalidatePath("/admin/experience");
   revalidatePath("/admin/collaborators");
+  revalidatePath("/admin/notifications");
   revalidatePath("/admin/messages");
 }

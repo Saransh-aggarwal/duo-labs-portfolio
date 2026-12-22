@@ -46,6 +46,12 @@ export const studioSettings = pgTable("studio_settings", {
   contactEmail: text("contact_email").notNull().default(""),
   contactPhone: text("contact_phone").notNull().default(""),
   notificationWebhookUrl: text("notification_webhook_url").notNull().default(""),
+  gmailUser: text("gmail_user").notNull().default(""),
+  gmailAppPasswordEnc: text("gmail_app_password_enc").notNull().default(""),
+  notificationEmails: jsonb("notification_emails")
+    .$type<string[]>()
+    .notNull()
+    .default([]),
   bookingUrl: text("booking_url").notNull().default(""),
   location: text("location").notNull().default(""),
   contactFormEnabled: boolean("contact_form_enabled").notNull().default(true),

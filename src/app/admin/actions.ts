@@ -260,3 +260,98 @@ export async function deleteMessageAction(id: string) {
   revalidatePortfolio();
   return { ok: true };
 }
+
+export async function saveGmailConnectionAction(formData: FormData) {
+  await requireAdmin();
+  const gmailUser = ((formData.get("gmailUser") as string) ?? "").trim().toLowerCase();
+  const rawPass = ((formData.get("gmailAppPassword") as string) ?? "").replace(/\s+/g, "");
+
+  if (!gmailUser || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gmailUser)) {
+    return { error: "Please enter a valid Gmail address." };
+  }
+
+  const current = await portfolioStore.getAll();
+  const keepExisting = !rawPass && Boolean(current.settings.gmailAppPasswordEnc);
+  if (!keepExisting && rawPass.length < 8) {
+    return {
+      error: "Please enter your 16-character Google App Password (spaces are ignored).",
+    };
+  }
+
+  const { encryptSecret } = await import("@/lib/crypto");
+  const encryptedPass = keepExisting
+    ? current.settings.gmailAppPasswordEnc
+    : encryptSecret(rawPass);
+
+  const existingRecipients = Array.isArray(current.settings.notificationEmails)
+    ? current.settings.notificationEmails
+    : [];
+  const nextRecipients = existingRecipients.includes(gmailUser)
+    ? existingRecipients
+    : [gmailUser, ...existingRecipients];
+
+  await portfolioStore.updateGmailSettings({
+    gmailUser,
+    gmailAppPasswordEnc: encryptedPass,
+    notificationEmails: nextRecipients,
+  });
+  revalidatePortfolio();
+  return { ok: true };
+}
+
+export async function disconnectGmailAction() {
+  await requireAdmin();
+  await portfolioStore.updateGmailSettings({
+    gmailUser: "",
+    gmailAppPasswordEnc: "",
+  });
+  revalidatePortfolio();
+  return { ok: true };
+}
+
+export async function addNotificationEmailAction(formData: FormData) {
+  await requireAdmin();
+  const email = ((formData.get("email") as string) ?? "").trim().toLowerCase();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: "Enter a valid Gmail / email address." };
+  }
+
+  const current = await portfolioStore.getAll();
+  const existing = Array.isArray(current.settings.notificationEmails)
+    ? current.settings.notificationEmails
+    : [];
+  if (existing.includes(email)) {
+    return { error: "This email is already in the notification list." };
+  }
+
+  await portfolioStore.updateGmailSettings({
+    notificationEmails: [...existing, email],
+  });
+  revalidatePortfolio();
+  return { ok: true };
+}
+
+export async function removeNotificationEmailAction(emailToRemove: string) {
+  await requireAdmin();
+  const clean = emailToRemove.trim().toLowerCase();
+  const current = await portfolioStore.getAll();
+  const existing = Array.isArray(current.settings.notificationEmails)
+    ? current.settings.notificationEmails
+    : [];
+  await portfolioStore.updateGmailSettings({
+    notificationEmails: existing.filter((e) => e.toLowerCase() !== clean),
+  });
+  revalidatePortfolio();
+  return { ok: true };
+}
+
+export async function sendTestGmailAction(origin: string) {
+  await requireAdmin();
+  const current = await portfolioStore.getAll();
+  const { sendGmailTestEmail } = await import("@/lib/mailer");
+  const safeOrigin = origin && origin.startsWith("http") ? origin : "http://localhost:3000";
+  return sendGmailTestEmail({
+    settings: current.settings,
+    adminMessagesUrl: `${safeOrigin}/admin/messages`,
+  });
+}

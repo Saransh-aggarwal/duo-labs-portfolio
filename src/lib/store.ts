@@ -50,6 +50,11 @@ function normalizeSettings(raw: Partial<StudioSettings> | undefined): StudioSett
     ...raw,
     contactPhone: raw?.contactPhone ?? "",
     notificationWebhookUrl: raw?.notificationWebhookUrl ?? "",
+    gmailUser: raw?.gmailUser ?? "",
+    gmailAppPasswordEnc: raw?.gmailAppPasswordEnc ?? "",
+    notificationEmails: Array.isArray(raw?.notificationEmails)
+      ? raw.notificationEmails.filter((e): e is string => typeof e === "string" && e.includes("@"))
+      : [],
     sectionToggles: {
       ...DEFAULT_TOGGLES,
       ...(raw?.sectionToggles ?? {}),
@@ -167,6 +172,9 @@ function mapSettings(row: typeof schema.studioSettings.$inferSelect): StudioSett
     contactEmail: row.contactEmail,
     contactPhone: row.contactPhone,
     notificationWebhookUrl: row.notificationWebhookUrl,
+    gmailUser: row.gmailUser,
+    gmailAppPasswordEnc: row.gmailAppPasswordEnc,
+    notificationEmails: row.notificationEmails ?? [],
     bookingUrl: row.bookingUrl,
     location: row.location,
     contactFormEnabled: row.contactFormEnabled,
@@ -276,6 +284,9 @@ async function ensurePostgresTables() {
         contact_email text NOT NULL DEFAULT '',
         contact_phone text NOT NULL DEFAULT '',
         notification_webhook_url text NOT NULL DEFAULT '',
+        gmail_user text NOT NULL DEFAULT '',
+        gmail_app_password_enc text NOT NULL DEFAULT '',
+        notification_emails jsonb NOT NULL DEFAULT '[]'::jsonb,
         booking_url text NOT NULL DEFAULT '',
         location text NOT NULL DEFAULT '',
         contact_form_enabled boolean NOT NULL DEFAULT true,
@@ -286,6 +297,9 @@ async function ensurePostgresTables() {
     `;
     await sql`ALTER TABLE studio_settings ADD COLUMN IF NOT EXISTS contact_phone text NOT NULL DEFAULT ''`;
     await sql`ALTER TABLE studio_settings ADD COLUMN IF NOT EXISTS notification_webhook_url text NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE studio_settings ADD COLUMN IF NOT EXISTS gmail_user text NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE studio_settings ADD COLUMN IF NOT EXISTS gmail_app_password_enc text NOT NULL DEFAULT ''`;
+    await sql`ALTER TABLE studio_settings ADD COLUMN IF NOT EXISTS notification_emails jsonb NOT NULL DEFAULT '[]'::jsonb`;
     await sql`ALTER TABLE studio_settings ADD COLUMN IF NOT EXISTS section_toggles jsonb NOT NULL DEFAULT '{"party":true,"projects":true,"experience":true,"collaborators":true,"contact":true}'::jsonb`;
 
     await sql`
@@ -470,7 +484,9 @@ export const portfolioStore = {
     };
   },
 
-  async updateSettings(input: Omit<StudioSettings, "id" | "updatedAt">): Promise<StudioSettings> {
+  async updateSettings(
+    input: Partial<Omit<StudioSettings, "id" | "updatedAt">>
+  ): Promise<StudioSettings> {
     const now = new Date();
     if (isPostgresConfigured()) {
       const db = getDb();
@@ -484,14 +500,23 @@ export const portfolioStore = {
     }
 
     const { data } = await readJsonStore();
-    const updated: StudioSettings = {
+    const updated: StudioSettings = normalizeSettings({
+      ...data.settings,
       ...input,
       id: "default",
       updatedAt: now.toISOString(),
-    };
+    });
     data.settings = updated;
     await writeJsonStore(data);
     return updated;
+  },
+
+  async updateGmailSettings(input: {
+    gmailUser?: string;
+    gmailAppPasswordEnc?: string;
+    notificationEmails?: string[];
+  }): Promise<StudioSettings> {
+    return this.updateSettings(input);
   },
 
   async toggleSectionVisibility(section: SectionKey, enabled: boolean): Promise<void> {

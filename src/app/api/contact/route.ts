@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { portfolioStore } from "@/lib/store";
 import { revalidatePortfolio } from "@/lib/portfolio";
 import { contactMessageSchema } from "@/lib/validators";
+import { sendGmailNotification } from "@/lib/mailer";
 
 async function sendResendEmail(params: {
   to: string;
@@ -101,13 +102,22 @@ export async function POST(request: Request) {
     revalidatePortfolio();
 
     const data = await portfolioStore.getAll();
+    const adminMessagesUrl = new URL("/admin/messages", request.url).toString();
     const recipientEmail =
       data.settings.contactEmail.trim() || (process.env.CONTACT_TO_EMAIL ?? "").trim();
     const webhookUrl =
       data.settings.notificationWebhookUrl.trim() ||
       (process.env.CONTACT_WEBHOOK_URL ?? "").trim();
 
-    const [emailSent, webhookSent] = await Promise.all([
+    const [gmailResult, emailSent, webhookSent] = await Promise.all([
+      sendGmailNotification({
+        settings: data.settings,
+        senderName: parsed.data.senderName,
+        senderEmail: parsed.data.senderEmail,
+        budgetRange: parsed.data.budgetRange,
+        brief: parsed.data.brief,
+        adminMessagesUrl,
+      }),
       sendResendEmail({
         to: recipientEmail,
         senderName: parsed.data.senderName,
@@ -125,6 +135,11 @@ export async function POST(request: Request) {
     ]);
 
     const channels = ["GM Console inbox"];
+    if (gmailResult.sent) {
+      channels.push(
+        `${gmailResult.recipientCount} Gmail ${gmailResult.recipientCount === 1 ? "alert" : "alerts"}`
+      );
+    }
     if (emailSent) channels.push("email");
     if (webhookSent) channels.push("mobile alert");
 
@@ -133,7 +148,9 @@ export async function POST(request: Request) {
       message: `Message delivered to ${channels.join(" + ")}. We'll reply soon!`,
       delivered: {
         inbox: true,
-        email: emailSent,
+        gmail: gmailResult.sent,
+        recipientCount: gmailResult.recipientCount,
+        email: emailSent || gmailResult.sent,
         webhook: webhookSent,
       },
     });

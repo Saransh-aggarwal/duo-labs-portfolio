@@ -33,12 +33,23 @@ export interface StudioSettings {
   contactEmail: string;
   contactPhone: string;
   notificationWebhookUrl: string;
+  gmailUser: string;
+  gmailAppPasswordEnc: string;
+  notificationEmails: string[];
   bookingUrl: string;
   location: string;
   contactFormEnabled: boolean;
   sectionToggles: SectionToggles;
   socials: SocialLinks;
   updatedAt: string;
+}
+
+export interface GmailConfigSummary {
+  gmailUser: string;
+  connected: boolean;
+  source: "admin" | "env" | "none";
+  notificationEmails: string[];
+  hasCustomKey: boolean;
 }
 
 export interface Member {
