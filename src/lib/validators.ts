@@ -1,3 +1,4 @@
+import { isInlineThumbnail, normalizeThumbnail } from "./thumbnail";
 import { z } from "zod";
 
 const optionalUrl = z
@@ -98,7 +99,7 @@ export const projectSchema = z.object({
   category: z.string().trim().min(1).max(40).default("Web App"),
   contributor: z.enum(["CO-OP", "P1", "P2", "SOLO"]).default("CO-OP"),
   techStack: z.array(z.string().trim().min(1).max(32)).max(16).default([]),
-  thumbnailUrl: optionalUrl,
+  thumbnailUrl: z.union([optionalUrl, z.string().refine(isInlineThumbnail)]).transform(normalizeThumbnail),
   liveUrl: optionalUrl,
   repoUrl: optionalUrl,
   readmeUrl: optionalUrl,

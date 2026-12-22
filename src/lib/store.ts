@@ -1,3 +1,4 @@
+import { normalizeThumbnail } from "./thumbnail";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -76,7 +77,7 @@ function normalizeProject(raw: Partial<Project>): Project {
     category: raw.category || "Web App",
     contributor: (raw.contributor as ContributorTag) || "CO-OP",
     techStack: Array.isArray(raw.techStack) ? raw.techStack : [],
-    thumbnailUrl: raw.thumbnailUrl || "",
+    thumbnailUrl: normalizeThumbnail(raw.thumbnailUrl || ""),
     liveUrl: raw.liveUrl || "",
     repoUrl: raw.repoUrl || "",
     readmeUrl: raw.readmeUrl || "",

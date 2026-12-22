@@ -4,6 +4,7 @@ import crypto from "node:crypto";
 import { put } from "@vercel/blob";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
+import { MAX_IMAGE_BYTES } from "@/lib/thumbnail";
 
 const ALLOWED_TYPES = new Map<string, string>([
   ["image/png", "png"],
@@ -11,7 +12,6 @@ const ALLOWED_TYPES = new Map<string, string>([
   ["image/webp", "webp"],
   ["image/gif", "gif"],
 ]);
-const MAX_BYTES = 2 * 1024 * 1024; // 2MB
 
 export async function POST(request: Request) {
   const session = await getAdminSession();
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
       );
     }
 
-    if (file.size > MAX_BYTES) {
+    if (!file.size || file.size > MAX_IMAGE_BYTES) {
       return NextResponse.json(
         { error: "Image must be 2 MB or smaller." },
         { status: 400 }
@@ -51,18 +51,21 @@ export async function POST(request: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    try {
-      const uploadDir = path.join(process.cwd(), "public", "uploads");
-      await fs.mkdir(uploadDir, { recursive: true });
-      await fs.writeFile(path.join(uploadDir, filename), buffer);
-      return NextResponse.json({ url: `/uploads/${filename}`, provider: "local" });
-    } catch {
-      const base64 = buffer.toString("base64");
-      return NextResponse.json({
-        url: `data:${file.type};base64,${base64}`,
-        provider: "inline-data-url",
-      });
+    // Production deployments cannot reliably serve runtime writes to public/.
+    if (process.env.NODE_ENV === "development") {
+      try {
+        const uploadDir = path.join(process.cwd(), "public", "uploads");
+        await fs.mkdir(uploadDir, { recursive: true });
+        await fs.writeFile(path.join(uploadDir, filename), buffer);
+        return NextResponse.json({ url: `/uploads/${filename}`, provider: "local" });
+      } catch {
+        // Read-only development environments can use the same fallback.
+      }
     }
+    return NextResponse.json({
+      url: `data:${file.type};base64,${buffer.toString("base64")}`,
+      provider: "inline-data-url",
+    });
   } catch {
     return NextResponse.json({ error: "Upload failed." }, { status: 500 });
   }

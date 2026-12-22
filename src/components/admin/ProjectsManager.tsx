@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import Image from "next/image";
+import { MAX_IMAGE_BYTES, normalizeThumbnail } from "@/lib/thumbnail";
 import { useRouter } from "next/navigation";
 import {
   Download,
@@ -39,6 +41,8 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
   const [mermaidDiagram, setMermaidDiagram] = useState("");
   const [thumbUrl, setThumbUrl] = useState("");
 
+  const preview = normalizeThumbnail(thumbUrl);
+  const [previewFailed, setPreviewFailed] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [fetchingReadme, setFetchingReadme] = useState(false);
   const [feedback, setFeedback] = useState("");
@@ -57,6 +61,7 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
     setReadmeUrl("");
     setArchitectureNotes("");
     setMermaidDiagram("");
+    setPreviewFailed(false);
     setThumbUrl("");
     setShowForm(true);
     setFeedback("");
@@ -75,6 +80,7 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
     setReadmeUrl(project.readmeUrl || "");
     setArchitectureNotes(project.architectureNotes || "");
     setMermaidDiagram(project.mermaidDiagram || "");
+    setPreviewFailed(false);
     setThumbUrl(project.thumbnailUrl);
     setShowForm(true);
     setFeedback("");
@@ -129,6 +135,11 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = "";
+    if (file.size > MAX_IMAGE_BYTES) {
+      setFeedback("Image must be 2 MB or smaller.");
+      return;
+    }
     setUploading(true);
     setFeedback("");
     try {
@@ -139,6 +150,7 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
       if (!res.ok || !json.url) {
         setFeedback(json.error || "Upload failed.");
       } else {
+        setPreviewFailed(false);
         setThumbUrl(json.url);
         setFeedback("Image uploaded.");
       }
@@ -151,6 +163,7 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
 
   const handleSave = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (uploading) return;
     const formData = new FormData(e.currentTarget);
     formData.set("title", title);
     formData.set("category", category);
@@ -198,7 +211,7 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
         <p className="font-mono text-xs text-[var(--ink-muted)]">
           Paste a GitHub repo URL to auto-import details & Mermaid diagrams from README.md.
         </p>
-        <button type="button" onClick={openNew} className="hw-btn hw-btn-accent px-4 py-2">
+        <button type="button" disabled={uploading} onClick={openNew} className="hw-btn hw-btn-accent px-4 py-2">
           <Plus className="h-4 w-4" />
           <span>New Project</span>
         </button>
@@ -389,9 +402,13 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
               <div className="flex gap-2">
                 <input
                   id="p-thumb"
-                  value={thumbUrl}
-                  onChange={(e) => setThumbUrl(e.target.value)}
-                  placeholder="/images/... or https://..."
+                  disabled={uploading}
+                  value={thumbUrl.startsWith("data:") ? "" : thumbUrl}
+                  onChange={(e) => {
+                    setPreviewFailed(false);
+                    setThumbUrl(e.target.value);
+                  }}
+                  placeholder="Image URL or public Google Drive link"
                   className="hw-input"
                 />
                 <label className="hw-btn hw-btn-surface shrink-0 cursor-pointer px-3">
@@ -400,11 +417,26 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/gif"
+                    disabled={uploading}
                     onChange={handleUpload}
                     className="hidden"
                   />
                 </label>
               </div>
+              <p className="mt-2 text-xs">PNG, JPG, WebP or GIF up to 2 MB. For Drive, allow anyone with the link to view.</p>
+              {preview && (
+                <div className="mt-2 flex items-center gap-3">
+                  {previewFailed ? (
+                    <span role="alert">Cannot load image. Check the link and sharing settings.</span>
+                  ) : /^(https?:\/\/|\/(?![\/\\])|data:image\/)/i.test(preview) && (
+                    <Image src={preview} alt="Thumbnail preview" width={160} height={90}
+                      unoptimized onError={() => setPreviewFailed(true)}
+                      className="h-24 w-40 object-cover" />
+                  )}
+                  <button type="button" disabled={uploading} onClick={() => setThumbUrl("")}
+                    className="hw-btn hw-btn-surface px-3">Remove</button>
+                </div>
+              )}
             </div>
             <div>
               <label htmlFor="p-sort" className="hw-label">
@@ -443,7 +475,7 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
 
           <button
             type="submit"
-            disabled={isPending}
+            disabled={isPending || uploading}
             className="hw-btn hw-btn-primary px-5 py-2"
           >
             {isPending ? "Saving..." : "Save Project"}
@@ -519,6 +551,7 @@ export function ProjectsManager({ projects }: { projects: Project[] }) {
                 </button>
                 <button
                   type="button"
+                  disabled={uploading}
                   onClick={() => openEdit(project)}
                   className="hw-btn hw-btn-surface h-8 w-8 p-0"
                   aria-label={`Edit ${project.title}`}
